@@ -1,7 +1,7 @@
   // The welcome tour (welcome/index.html): once on a first install, and once after
   // a release that bumps WELCOME_VERSION ("release + welcome card"), over a dimmed
   // window. Closed, it stays closed; settings can switch it off or show it again.
-  const WELCOME_VERSION = "2.102.0";
+  const WELCOME_VERSION = "3.0.0";
   const WELCOME_SEEN_PREF = "lume.welcome.seen";
   const WELCOME_UPDATES_PREF = "lume.welcome.show";
   const WELCOME_AGAIN_PREF = "lume.welcome.again";
