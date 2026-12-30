@@ -6874,17 +6874,6 @@
     set("lume.tabs.favicon-glow", false);
     set("lume.tabs.no-pin-slash", false);
     set("lume.swipe.dia-arrow", true);
-    // Dimming asleep tabs was on by default for a few releases and is now
-    // off: switched off once for anyone who had it from then.
-    set("lume.tabs.dim-asleep", false);
-    try {
-      if (!Services.prefs.getBoolPref("lume.tabs.dim-asleep-reset", false)) {
-        Services.prefs.clearUserPref("lume.tabs.dim-asleep");
-        Services.prefs.setBoolPref("lume.tabs.dim-asleep-reset", true);
-      }
-    } catch (err) {
-      noteError("zen defaults: dim asleep", err);
-    }
     // Zen 1.23 turned its see-through "acrylic" sidebar on for everyone, under Lume's own:
     // off once for anyone who hadn't chosen it (from the next start; zen.theme.acrylic-elements).
     try {
@@ -6942,6 +6931,7 @@
     set("lume.pip.dia-style", true);
     set("lume.pip.tuck", true);
     set("lume.multiview", true);
+    set("lume.features.tab-sleeper", true);
     // Dia's picture-in-picture has skip buttons and a progress line, which
     // Firefox only shows with its improved controls.
     set("media.videocontrols.picture-in-picture.improved-video-controls.enabled", true);
@@ -19766,7 +19756,7 @@
 
   // "Unload Other Tabs" leaves loaded the tabs in use or meant to stay:
   // essentials and pinned tabs, anything playing or sharing, splits, Glance,
-  // and tabs the Tab Sleeper mod has been told to protect
+  // and tabs or sites the tab sleeper has been told to keep (28v)
   const KEEP_LOADED = [
     "zen-essential",
     "zen-empty-tab",
@@ -19782,8 +19772,9 @@
     !tab.pinned &&
     !tab.undiscardable &&
     !tab.group?.hasAttribute("split-view-group") &&
+    !tab.hasAttribute("lume-split-of") &&
     !KEEP_LOADED.some((name) => tab.hasAttribute(name)) &&
-    !(tab.hasAttribute("data-zen-sleeper-protected") && tab.getAttribute("data-zen-sleeper-protected") !== "false");
+    !tabSleeper.keeps(tab);
 
   function lumeAction(label, icon, command, isAvailable = () => true) {
     return {
@@ -23065,7 +23056,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         (window.lumeTidyModels?.handles(property) && /^[\w.:/@+-]{1,200}$/.test(value)))
     ) {
       Services.prefs.setStringPref(property, value);
-    } else if (entry.type === "string" && typeof value === "string" && value.length <= 4096) {
+    } else if (entry.type === "string" && typeof value === "string" && value.length <= (entry.input === "list" ? 65536 : 4096)) {
       Services.prefs.setStringPref(property, value);
     }
   }
@@ -23078,7 +23069,6 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     "lume.loading-bar.accent-color": ["Accent-coloured loading bar", "Uses Zen's accent colour. Off: Lume blue."],
     "lume.tabs.no-glow": ["Hide selected-tab glow", ""],
     "lume.tabs.favicon-glow": ["Site-tinted glow", "The selected tab's glow and sound bars take the site's colours."],
-    "lume.tabs.dim-asleep": ["Dim asleep tabs", "Also essentials and folders."],
     "lume.tabs.no-pin-slash": ["Hide pinned-tab slash", "In a pinned tab that's moved off its page. Its icon still takes it back."],
     "lume.glass": ["Glass edges", "Essentials, cards and Library buttons edged like macOS Tahoe's glass, lighting up where pressed. Off: Lume's fine shine."],
     "lume.glass.blur-over-video": ["Blur over video", "See-through surfaces keep blurring a video behind them. The video comes out duller, and HDR video loses its HDR."],
@@ -23092,6 +23082,26 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     "lume.tabs.sound-bars": ["Sound bars", "On playing tabs. Off: Zen's speaker."],
     "lume.sound-bars.color": ["Sound bars' colour", "As the glow, the music's artwork, or plain."],
     "lume.sound-bars.always-move": ["Always animate sound bars", "Even when your system asks for less motion."],
+    "lume.features.tab-sleeper": ["Tab sleeper", "Unloads tabs you haven't used for a while, in every space. Right-click a tab for its status and more."],
+    "lume.sleeper.active-timeout": ["Timeout in this space", "Minutes a tab sits idle before it sleeps, in the space you're in. 0: never."],
+    "lume.sleeper.background-enabled": ["Sleep tabs in other spaces", "The spaces you're not in."],
+    "lume.sleeper.background-timeout": ["Timeout in other spaces", "Minutes. 0: never."],
+    "lume.sleeper.sweep-interval": ["Check for idle tabs every", "Seconds."],
+    "lume.sleeper.minimum-loaded": ["Keep at least", "Loaded regular tabs, across all spaces."],
+    "lume.sleeper.max-loaded": ["Keep at most", "Loaded regular tabs. Over this, the longest idle sleep early. 0: no limit."],
+    "lume.sleeper.protect-essentials": ["Keep essentials loaded", ""],
+    "lume.sleeper.protect-pinned": ["Keep pinned tabs loaded", "Tabs in folders are pinned too."],
+    "lume.sleeper.protect-multiselected": ["Keep split views loaded", "And tabs you've selected together."],
+    "lume.sleeper.protect-media": ["Keep media and calls loaded", "Sound, picture-in-picture, screen or camera sharing and WebRTC."],
+    "lume.sleeper.protect-devtools": ["Keep tabs with DevTools open", ""],
+    "lume.sleeper.protect-synced": ["Keep synced tabs loaded", "With several windows open. Only for Zen builds with bug #17633."],
+    "lume.sleeper.ignore-private": ["Leave private windows alone", ""],
+    "lume.sleeper.persist-protection": ["Remember protected tabs", "Across restarts."],
+    "lume.sleeper.whitelist": ["Never sleep these sites", "Domains, separated by commas or new lines. *.notion.so covers its subdomains."],
+    "lume.sleeper.respect-zen-excluded": ["Also use Zen's excluded list", "zen.tab-unloader.excluded-urls, matched by site."],
+    "lume.sleeper.dim-unloaded": ["Dim unloaded tabs", "Grey and faint until you open them."],
+    "lume.sleeper.force-discard": ["Unload tabs with open dialogs", "May lose unsaved work. Leave-page warnings are still respected."],
+    "lume.sleeper.debug": ["Sleeper log", "Writes each check's decisions to the Browser Console."],
     "lume.features.tab-numbers": ["Tab numbers", "Hold Cmd/Ctrl (or Option/Alt) to number your tabs, then type one to go to it."],
     "lume.tab-numbers.key": ["Key to hold", "Option/Alt leaves Cmd/Ctrl and a number to Zen."],
     "lume.tab-numbers.always": ["Always show tab numbers", ""],
@@ -23290,12 +23300,23 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       const link = make("button", "lume-set-nav-item", nav, label);
       link.type = "button";
       link.addEventListener("click", () => el.scrollIntoView({ behavior: "smooth", block: "start" }));
-      section = { el, group, link, rows: [] };
+      section = { el, group, link, rows: [], heads: [] };
       sections.push(section);
+      heading = null;
+    };
+    // a heading inside a section ("subsection" in preferences.json), shown with its rows
+    let heading = null;
+    const newHeading = (label) => {
+      heading = { el: make("div", "lume-set-subtitle", section.group, label), label, rows: [] };
+      section.heads.push(heading);
     };
     for (const entry of list) {
       if (entry.type === "separator") {
-        newSection(entry.label);
+        if (entry.subsection && section) {
+          newHeading(entry.label);
+        } else {
+          newSection(entry.label);
+        }
         continue;
       }
       if (!section) {
@@ -23332,6 +23353,33 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         control = make("select", "lume-set-select", row);
         setOptions(control, entry.options || []);
         control.addEventListener("change", () => writeSetting(list, entry.property, control.value));
+      } else if (entry.type === "string" && entry.input === "number") {
+        // a number kept as a string pref: only one within its range is saved
+        control = make("input", "lume-set-field lume-set-number", row);
+        control.type = "number";
+        control.min = entry.min;
+        control.max = entry.max;
+        control.step = "any";
+        control.addEventListener("change", () => {
+          const number = control.value.trim() === "" ? NaN : Number(control.value);
+          if (number >= entry.min && number <= entry.max) {
+            writeSetting(list, entry.property, String(number));
+          } else {
+            control.value = values[entry.property];
+          }
+        });
+      } else if (entry.type === "string" && entry.input === "list") {
+        // a list, typed with commas or one to a line, saved comma-separated
+        row.classList.add("wide");
+        control = make("textarea", "lume-set-field", row);
+        control.rows = 3;
+        control.placeholder = entry.placeholder || "";
+        control.spellcheck = false;
+        control.addEventListener("change", () => {
+          const items = control.value.split(/[,\n]+/).map((item) => item.trim()).filter(Boolean);
+          control.value = items.join(", ");
+          writeSetting(list, entry.property, control.value);
+        });
       } else if (entry.type === "string") {
         control = make("input", "lume-set-field", row);
         // (an API key is a secret: not shown as it's typed or read off the screen)
@@ -23350,10 +23398,11 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       control.setAttribute("aria-label", name);
       // (found by its short name and detail, and by its full label too)
       // (and the new ones by "new")
-      const words = `${name} ${detail} ${entry.label} ${entry.description || ""} ${section.el.firstChild.textContent}${isNew ? " new" : ""}`.toLowerCase();
+      const words = `${name} ${detail} ${entry.label} ${entry.description || ""} ${section.el.firstChild.textContent} ${heading?.label || ""}${isNew ? " new" : ""}`.toLowerCase();
       const one = { entry, row, control, words };
       rows.push(one);
       section.rows.push(one);
+      heading?.rows.push(one);
     }
     make("div", "lume-set-none", listEl, "No settings match");
 
@@ -23368,6 +23417,9 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         one.row.classList.toggle("off", !!query && !allowed);
       }
       for (const part of sections) {
+        for (const group of part.heads) {
+          group.el.hidden = !group.rows.some((one) => !one.row.hidden);
+        }
         const visible = part.rows.some((one) => !one.row.hidden);
         part.el.hidden = !visible;
         part.link.hidden = !visible;
@@ -23560,6 +23612,2056 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     });
   }
 
+  // ---------- Tab sleeper: unloads tabs left idle, in every space. Its settings are
+  // in Lume Settings under "Tab sleeper"; the tabs' right-click menu is 28w.
+  //
+  // Ported from Zen Tab Sleeper 1.1.3, Copyright (c) 2026 Wayfinder24.
+  // This Source Code Form is subject to the terms of the Mozilla Public
+  // License, v. 2.0. If a copy of the MPL was not distributed with this
+  // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+  const TAB_SLEEPER_PREF = "lume.features.tab-sleeper";
+
+  const tabSleeper = (() => {
+    const PREF = "lume.sleeper.";
+    const ZEN_EXCLUDED_PREF = "zen.tab-unloader.excluded-urls";
+    const PROTECTED = "data-lume-sleeper-protected";
+    const PROTECTED_SS_KEY = "lume-sleeper-protected";
+    const RUNNING = "data-lume-sleeper";
+    const DIM = "data-lume-sleeper-dim";
+    const PAGE = "data-lume-sleeper-page";
+    const DECLINE_BACKOFF_MS = 15 * 60_000;
+    const SPLIT_UNLOAD_GRACE_MS = 60_000;
+    const FLUSH_TIMEOUT_MS = 10_000;
+    const STARTUP_TIMEOUT_MS = 10_000;
+    const MEDIA_ATTRS = new Set(["soundplaying", "pictureinpicture", "sharing"]);
+
+    const lastActive = new WeakMap();
+    const declinedUntil = new WeakMap();
+    const splitUnloadStarted = new WeakMap();
+    const reported = new Set();
+
+    let timer;
+    let startupTimer;
+    let running = false;
+    // counts each start and stop, so that work still awaiting from before one gives up
+    let run = 0;
+    let startupSettled = false;
+    let workspaceListenerAttached = false;
+    let previousTab = null;
+    let workspaceManager = null;
+    let tabIdObserver = null;
+    let sweeping = false;
+    let pendingManualSweeps = [];
+    let lastTickAt = 0;
+    let activeIntervalMs = 0;
+    let gapIntervalMs = 0;
+    let hadOtherWindows = false;
+    let whitelistCache = null;
+    let debugEnabled = null;
+    let prefVersion = 0;
+    let cachedDevToolsShim;
+    let cachedPrivateBrowsingUtils;
+    let cachedSessionStore;
+    let cachedWebRTCUI;
+
+    function boolPref(name, fallback) {
+      try {
+        return Services.prefs.getBoolPref(PREF + name, fallback);
+      } catch {
+        return fallback;
+      }
+    }
+
+    function stringPref(name, fallback = "") {
+      try {
+        return Services.prefs.getStringPref(PREF + name, fallback);
+      } catch {
+        return fallback;
+      }
+    }
+
+    function rawStringPref(fullName, fallback = "") {
+      try {
+        return Services.prefs.getStringPref(fullName, fallback);
+      } catch {
+        return fallback;
+      }
+    }
+
+    function parseNumberPref(raw, fallback, minimum, maximum = Number.MAX_SAFE_INTEGER) {
+      const value = String(raw ?? "").trim();
+      if (!value) {
+        return { value: fallback, valid: true };
+      }
+      const parsed = Number(value);
+      if (Number.isFinite(parsed) && parsed >= minimum && parsed <= maximum) {
+        return { value: parsed, valid: true };
+      }
+      return { value: fallback, valid: false };
+    }
+
+    function numberPref(name, fallback, minimum, maximum = Number.MAX_SAFE_INTEGER) {
+      const raw = stringPref(name, String(fallback));
+      const result = parseNumberPref(raw, fallback, minimum, maximum);
+      if (!result.valid) {
+        reportOnce(
+          `Invalid numeric preference "${PREF + name}" ("${raw}"); falling back to ${fallback}`
+        );
+      }
+      return result.value;
+    }
+
+    function isDebugEnabled() {
+      if (debugEnabled === null) {
+        const value = boolPref("debug", false);
+        if (running) {
+          debugEnabled = value;
+        }
+        return value;
+      }
+      return debugEnabled;
+    }
+
+    function debug(...args) {
+      if (isDebugEnabled()) {
+        console.log("[Lume] Tab sleeper:", ...args);
+      }
+    }
+
+    // Reports each distinct problem once per window, so that a sweep that keeps
+    // failing does not flood the Browser Console.
+    function reportOnce(message, ...details) {
+      if (reported.has(message)) {
+        debug(message, ...details);
+        return;
+      }
+      reported.add(message);
+      console.error("[Lume] Tab sleeper:", message, ...details);
+    }
+
+    function getSessionStore() {
+      if (cachedSessionStore !== undefined) return cachedSessionStore;
+      if (typeof window !== "undefined" && window.SessionStore) {
+        cachedSessionStore = window.SessionStore;
+        return cachedSessionStore;
+      }
+      try {
+        if (typeof ChromeUtils !== "undefined" && ChromeUtils.importESModule) {
+          cachedSessionStore = ChromeUtils.importESModule(
+            "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs"
+          ).SessionStore;
+          return cachedSessionStore;
+        }
+      } catch {
+        // Fall back to DOM-only protection if SessionStore cannot be imported.
+      }
+      cachedSessionStore = null;
+      return null;
+    }
+
+    function getDevToolsShim() {
+      if (cachedDevToolsShim !== undefined) return cachedDevToolsShim;
+      if (typeof window !== "undefined" && window.DevToolsShim) {
+        cachedDevToolsShim = window.DevToolsShim;
+        return cachedDevToolsShim;
+      }
+      try {
+        if (typeof ChromeUtils !== "undefined" && ChromeUtils.importESModule) {
+          cachedDevToolsShim = ChromeUtils.importESModule(
+            "chrome://devtools-startup/content/DevToolsShim.sys.mjs"
+          ).DevToolsShim;
+          return cachedDevToolsShim;
+        }
+      } catch {
+        // Ignore if DevToolsShim is unavailable in this build.
+      }
+      cachedDevToolsShim = null;
+      return null;
+    }
+
+    function getPrivateBrowsingUtils() {
+      if (cachedPrivateBrowsingUtils !== undefined) return cachedPrivateBrowsingUtils;
+      if (typeof window !== "undefined" && window.PrivateBrowsingUtils) {
+        cachedPrivateBrowsingUtils = window.PrivateBrowsingUtils;
+        return cachedPrivateBrowsingUtils;
+      }
+      try {
+        if (typeof ChromeUtils !== "undefined" && ChromeUtils.importESModule) {
+          cachedPrivateBrowsingUtils = ChromeUtils.importESModule(
+            "resource://gre/modules/PrivateBrowsingUtils.sys.mjs"
+          ).PrivateBrowsingUtils;
+          return cachedPrivateBrowsingUtils;
+        }
+      } catch {
+        // Ignore if PrivateBrowsingUtils cannot be loaded.
+      }
+      cachedPrivateBrowsingUtils = null;
+      return null;
+    }
+
+    function getWebRTCUI() {
+      if (cachedWebRTCUI !== undefined) return cachedWebRTCUI;
+      if (typeof window !== "undefined" && window.webrtcUI) {
+        cachedWebRTCUI = window.webrtcUI;
+        return cachedWebRTCUI;
+      }
+      try {
+        if (typeof ChromeUtils !== "undefined" && ChromeUtils.importESModule) {
+          cachedWebRTCUI = ChromeUtils.importESModule(
+            "resource:///modules/webrtcUI.sys.mjs"
+          ).webrtcUI;
+          return cachedWebRTCUI;
+        }
+      } catch {
+        // Ignore if webrtcUI is unavailable in this build.
+      }
+      cachedWebRTCUI = null;
+      return null;
+    }
+
+    function getPrivateWindowState() {
+      try {
+        const utils = getPrivateBrowsingUtils();
+        if (typeof utils?.isWindowPrivate !== "function") return null;
+        return Boolean(utils.isWindowPrivate(window));
+      } catch {
+        return null;
+      }
+    }
+
+    function hasDevToolsOpen(tab) {
+      try {
+        const shim = getDevToolsShim();
+        if (!shim || !shim.isInitialized?.()) return false;
+        if (typeof shim.hasToolboxForTab === "function") {
+          return Boolean(shim.hasToolboxForTab(tab));
+        }
+        if (typeof shim.gDevTools?.getToolboxForTab === "function") {
+          return Boolean(shim.gDevTools.getToolboxForTab(tab));
+        }
+        if (typeof shim.getToolboxForTab === "function") {
+          return Boolean(shim.getToolboxForTab(tab));
+        }
+      } catch {
+        // Never break sweeps if DevTools internals change.
+      }
+      return false;
+    }
+
+    // Catches calls and data transfers that show no sharing or audio indicator.
+    function hasActiveWebRTC(tab) {
+      try {
+        const browser = tab.linkedBrowser;
+        return Boolean(
+          browser?.browsingContext?.currentWindowGlobal?.hasActivePeerConnections?.() ||
+            getWebRTCUI()?.browserHasStreams?.(browser)
+        );
+      } catch {
+        return false;
+      }
+    }
+
+    // In Zen, gBrowser.tabs only covers the active workspace and its Essentials.
+    function allTabs() {
+      const stored = window.gZenWorkspaces?.allStoredTabs;
+      if (stored) {
+        return Array.from(new Set(stored));
+      }
+      if (window.gZenWorkspaces) {
+        reportOnce("Cannot list tabs in other workspaces; only the active workspace is swept");
+      }
+      return Array.from(gBrowser.tabs);
+    }
+
+    // Zen's window sync gives each synced window its own copy of every tab, under
+    // the same id. Only one copy holds the page at a time.
+    function otherWindows() {
+      try {
+        return Array.from(Services.wm.getEnumerator("navigator:browser")).filter(
+          win => win !== window && !win.closed && !win._zenClosingWindow
+        );
+      } catch (error) {
+        debug("Could not list other browser windows:", error);
+        return [];
+      }
+    }
+
+    function tabCopies(tab, windows = null) {
+      if (!tab?.id) return [];
+      const others = windows ?? otherWindows();
+      if (!others.length) return [];
+      const copies = [];
+      for (const win of others) {
+        const copy = win.document?.getElementById(tab.id);
+        if (copy && copy !== tab) copies.push(copy);
+      }
+      return copies;
+    }
+
+    function getTabCopies(tab, windows = null, copyCache = null) {
+      if (!tab?.id) return [];
+      if (copyCache?.has(tab)) return copyCache.get(tab);
+      const copies = tabCopies(tab, windows);
+      copyCache?.set(tab, copies);
+      return copies;
+    }
+
+    function isUnloadedAttr(tab) {
+      return Boolean(tab?.hasAttribute?.("pending") || tab?.hasAttribute?.("discarded"));
+    }
+
+    // Whether this window's copy is the one with the live page.
+    function holdsPage(tab) {
+      if (!tab.linkedPanel || isUnloadedAttr(tab)) return false;
+      const spec = currentSpec(tab);
+      return Boolean(spec) && spec !== "about:blank";
+    }
+
+    // True when this copy holds a live page or is actively selected/loading (not unloaded).
+    function isCopyLoadedOrLoading(tab) {
+      if (holdsPage(tab)) return true;
+      if (!tab.linkedPanel || isUnloadedAttr(tab)) return false;
+      return Boolean(tab.selected || tab.hasAttribute("busy"));
+    }
+
+    function findPageHolder(tab, windows = null) {
+      if (!tab?.id) return null;
+      const others = windows ?? otherWindows();
+      for (const win of others) {
+        const copy = win.document?.getElementById(tab.id);
+        if (copy && holdsPage(copy)) return { win, tab: copy };
+      }
+      return null;
+    }
+
+    // The tab's address, from whichever copy knows it.
+    function tabSpec(tab, windows = null) {
+      const all = [tab, ...tabCopies(tab, windows)];
+      const source =
+        all.find(holdsPage) ?? all.find(copy => !["", "about:blank"].includes(currentSpec(copy)));
+      return currentSpec(source ?? tab);
+    }
+
+    // Unloading and reloading do not reach the copies in other windows, so tell
+    // each one whether any window holds the page. The dimming follows this mark.
+    function markPageState(tab, windows = null, copyCache = null) {
+      if (!tab) return;
+      const copies = getTabCopies(tab, windows, copyCache);
+      if (!copies.length) {
+        if (tab.hasAttribute(PAGE)) tab.removeAttribute(PAGE);
+        return;
+      }
+      const all = [tab, ...copies];
+      let state = null;
+      if (all.some(isCopyLoadedOrLoading)) state = "loaded";
+      else if (all.some(isUnloadedAttr)) state = "unloaded";
+      for (const copy of all) {
+        if (state) {
+          if (copy.getAttribute(PAGE) !== state) copy.setAttribute(PAGE, state);
+        } else if (copy.hasAttribute(PAGE)) {
+          copy.removeAttribute(PAGE);
+        }
+      }
+    }
+
+    // Pause covers every window. Each window object carries the flag, so it holds
+    // after the window that set it closes.
+    function isPaused() {
+      return Boolean(window.lumeSleeperPaused);
+    }
+
+    function setPaused(value) {
+      const paused = Boolean(value);
+      for (const win of [window, ...otherWindows()]) {
+        win.lumeSleeperPaused = paused;
+        win.lumeSleeperUpdateMenuLabel?.();
+      }
+    }
+
+    function splitGroup(tab) {
+      return tab?.group?.hasAttribute?.("split-view-group") ? tab.group : null;
+    }
+
+    function splitGroupTabs(tab) {
+      const group = splitGroup(tab);
+      if (!group) return [tab];
+      const members = Array.from(group.tabs ?? []);
+      return members.length ? members : [tab];
+    }
+
+    function isPlaceholderOrGlance(tab) {
+      return Boolean(
+        tab?.hasAttribute?.("zen-empty-tab") ||
+          tab?.hasAttribute?.("glance-id") ||
+          tab?.hasAttribute?.("zen-glance-tab")
+      );
+    }
+
+    // Zen unloads the other panes of a split view a little after the first one.
+    // Treat them as unloaded meanwhile, so the minimum-loaded floor holds.
+    function isAwaitingSplitUnload(tab) {
+      const startedAt = splitUnloadStarted.get(tab);
+      if (startedAt === undefined) return false;
+      if (Date.now() - startedAt < SPLIT_UNLOAD_GRACE_MS) return true;
+      splitUnloadStarted.delete(tab);
+      return false;
+    }
+
+    function isLoaded(tab) {
+      return (
+        Boolean(tab) &&
+        !isPlaceholderOrGlance(tab) &&
+        !isUnloadedAttr(tab) &&
+        !!tab.linkedPanel &&
+        !isAwaitingSplitUnload(tab)
+      );
+    }
+
+    // The two tabs behind one of Lume's split essentials (24b) are ordinary hidden
+    // tabs; they count as Essentials, as the tile that stands for them does.
+    function isEssential(tab) {
+      return tab.hasAttribute("zen-essential") || tab.hasAttribute("lume-split-of");
+    }
+
+    // Zen also pins every Essential; those follow the Essentials preference.
+    function isPlainPinned(tab) {
+      return Boolean(tab.pinned) && !isEssential(tab);
+    }
+
+    function isCountedForMinimum(tab, config, windows = null, copyCache = null) {
+      if (!isLoaded(tab) || tab.hasAttribute("crashed")) return false;
+      // Window sync leaves an unselected blank browser where a page moved to another window.
+      if (currentSpec(tab) === "about:blank" && !tab.selected && getTabCopies(tab, windows, copyCache).length) {
+        return false;
+      }
+      const protectEssentials = config ? config.protectEssentials : boolPref("protect-essentials", true);
+      if (protectEssentials && isEssential(tab)) return false;
+      const protectPinned = config ? config.protectPinned : boolPref("protect-pinned", true);
+      if (protectPinned && isPlainPinned(tab)) return false;
+      return true;
+    }
+
+    function countLoadedForMinimum(tabs, config, windows = null, copyCache = null) {
+      let count = 0;
+      for (const tab of tabs) {
+        if (isCountedForMinimum(tab, config, windows, copyCache)) count++;
+      }
+      return count;
+    }
+
+    function touchTab(tab, now, windows = null, copyCache = null) {
+      lastActive.set(tab, now);
+      for (const copy of getTabCopies(tab, windows, copyCache)) {
+        copy.lumeSleeperLastActive = now;
+      }
+    }
+
+    function stampTabAndSplit(tab, now, windows = null) {
+      if (!tab) return;
+      const others = windows ?? otherWindows();
+      for (const member of splitGroupTabs(tab)) {
+        lastActive.set(member, now);
+        declinedUntil.delete(member);
+        splitUnloadStarted.delete(member);
+        // The page can move to another window's copy, and its idle time with it.
+        for (const copy of tabCopies(member, others)) {
+          copy.lumeSleeperLastActive = now;
+        }
+      }
+    }
+
+    function rememberSelection() {
+      try {
+        const now = Date.now();
+        const others = otherWindows();
+        if (previousTab) {
+          stampTabAndSplit(previousTab, now, others);
+        }
+        previousTab = gBrowser.selectedTab;
+        if (previousTab) {
+          hydrateProtectedTab(previousTab);
+          stampTabAndSplit(previousTab, now, others);
+          markPageState(previousTab, others);
+        }
+      } catch (error) {
+        reportOnce("Workspace selection listener failed:", error);
+      }
+    }
+
+    // Zen does not copy the mark to the tab copies it makes for a new window, so
+    // take it over from another window's copy. Also fall back to SessionStore when
+    // DOM hydration has not yet completed for restored lazy tabs.
+    function isProtectedTab(
+      tab,
+      { mutate = true, windows = null, copies = null, copyCache = null, persistProtection = null } = {}
+    ) {
+      if (!tab?.getAttribute) return false;
+      if (tab.getAttribute(PROTECTED) === "true") return true;
+      if (tab.getAttribute("lume-split-of")) {
+        const tile = essentialFor(tab);
+        if (tile && isProtectedTab(tile, { mutate, windows, persistProtection })) return true;
+      }
+      const shouldPersist =
+        persistProtection !== null ? persistProtection : boolPref("persist-protection", true);
+      if (shouldPersist) {
+        try {
+          const ss = getSessionStore();
+          if (ss?.getCustomTabValue?.(tab, PROTECTED_SS_KEY) === "true") {
+            if (mutate) {
+              tab.setAttribute(PROTECTED, "true");
+            }
+            return true;
+          }
+        } catch (error) {
+          debug("Could not read persisted tab protection state:", error);
+        }
+      }
+      const tabCopyList = copies ?? getTabCopies(tab, windows, copyCache);
+      if (!tabCopyList.some(copy => copy.getAttribute(PROTECTED) === "true")) return false;
+      if (mutate) {
+        markProtected(tab, true);
+      }
+      return true;
+    }
+
+    function setTabProtected(tab, protect) {
+      if (!tab) return;
+      for (const copy of [tab, ...tabCopies(tab)]) {
+        markProtected(copy, protect);
+      }
+    }
+
+    function markProtected(tab, protect) {
+      if (protect) {
+        tab.setAttribute(PROTECTED, "true");
+      } else {
+        tab.removeAttribute(PROTECTED);
+      }
+      try {
+        const ss = getSessionStore();
+        if (!ss) return;
+        if (protect) {
+          if (!boolPref("persist-protection", true)) return;
+          ss.setCustomTabValue?.(tab, PROTECTED_SS_KEY, "true");
+        } else {
+          // Always clear stored protection on unprotect so re-enabling persistence cannot resurrect it.
+          ss.deleteCustomTabValue?.(tab, PROTECTED_SS_KEY);
+        }
+      } catch (error) {
+        debug("Could not persist tab protection state:", error);
+      }
+    }
+
+    function hydrateProtectedTab(tab) {
+      if (!tab || !boolPref("persist-protection", true)) return;
+      try {
+        const ss = getSessionStore();
+        if (ss?.getCustomTabValue?.(tab, PROTECTED_SS_KEY) === "true") {
+          tab.setAttribute(PROTECTED, "true");
+        }
+      } catch (error) {
+        debug("Could not restore persisted tab protection state:", error);
+      }
+    }
+
+    // Zen moves a closing window's pages to the copies in another window, which
+    // may not have this window's protection marks or know what it was showing.
+    function handOverToOtherWindows(tabs, others) {
+      if (!others.length) return;
+      try {
+        for (const tab of tabs) {
+          const copies = tabCopies(tab, others);
+          if (!copies.length) continue;
+          if (tab.getAttribute(PROTECTED) === "true") {
+            for (const copy of copies) {
+              markProtected(copy, true);
+            }
+          }
+          // Refresh surviving windows' page marks without counting the closing window.
+          if (copies.length === 1) {
+            if (copies[0].hasAttribute(PAGE)) copies[0].removeAttribute(PAGE);
+          } else {
+            let state = null;
+            if (copies.some(isCopyLoadedOrLoading)) state = "loaded";
+            else if (copies.some(isUnloadedAttr)) state = "unloaded";
+            for (const copy of copies) {
+              if (state) {
+                if (copy.getAttribute(PAGE) !== state) copy.setAttribute(PAGE, state);
+              } else if (copy.hasAttribute(PAGE)) {
+                copy.removeAttribute(PAGE);
+              }
+            }
+          }
+        }
+        stampTabAndSplit(gBrowser.selectedTab, Date.now(), others);
+      } catch (error) {
+        debug("Could not hand tab state to other windows:", error);
+      }
+    }
+
+    function syncTabFromOtherWindows(tab, others = null) {
+      if (!tab || !running) return false;
+      const windows = others ?? otherWindows();
+      if (!windows.length) return false;
+      if (!tabCopies(tab, windows).length) return false;
+      isProtectedTab(tab, { mutate: true, windows });
+      markPageState(tab, windows);
+      return true;
+    }
+
+    function onTabOpen(event) {
+      const tab = event.target;
+      if (!tab) return;
+      lastActive.set(tab, Date.now());
+      hydrateProtectedTab(tab);
+      const others = otherWindows();
+      const synced = others.length ? syncTabFromOtherWindows(tab, others) : false;
+      if (!synced && typeof queueMicrotask === "function") {
+        // SessionStore swaps adopted tab values and Zen assigns synced tab IDs after TabOpen fires.
+        queueMicrotask(() => {
+          if (!running || tab.closing || tab.isConnected === false) return;
+          hydrateProtectedTab(tab);
+          syncTabFromOtherWindows(tab);
+        });
+      }
+    }
+
+    function onTabClose(event) {
+      if (event.target === previousTab) {
+        previousTab = null;
+      }
+    }
+
+    function onTabAttrModified(event) {
+      const tab = event.target;
+      const changed = event.detail?.changed;
+      if (!tab || !Array.isArray(changed)) return;
+      const others = changed.includes("busy") || changed.some(attr => MEDIA_ATTRS.has(attr))
+        ? otherWindows()
+        : null;
+      if (changed.includes("busy")) {
+        markPageState(tab, others);
+      }
+      const now = Date.now();
+      for (const attr of changed) {
+        if (MEDIA_ATTRS.has(attr) && !tab.hasAttribute(attr)) {
+          // Restart idle timer when playback, PiP, or sharing stops.
+          touchTab(tab, now, others);
+        }
+      }
+    }
+
+    function onTabBrowserDiscarded(event) {
+      const tab = event.target;
+      if (!tab) return;
+      lastActive.delete(tab);
+      declinedUntil.delete(tab);
+      splitUnloadStarted.delete(tab);
+      delete tab.lumeSleeperLastActive;
+      markPageState(tab);
+    }
+
+    function onTabRestored(event) {
+      const tab = event.target;
+      if (!tab) return;
+      const now = Date.now();
+      const others = otherWindows();
+      lastActive.set(tab, now);
+      declinedUntil.delete(tab);
+      splitUnloadStarted.delete(tab);
+      for (const copy of tabCopies(tab, others)) {
+        copy.lumeSleeperLastActive = now;
+      }
+      hydrateProtectedTab(tab);
+      markPageState(tab, others);
+    }
+
+    function currentSpec(tab) {
+      try {
+        return tab?.linkedBrowser?.currentURI?.spec || "";
+      } catch {
+        return "";
+      }
+    }
+
+    function hostnameFromSpec(spec) {
+      try {
+        if (!spec) return null;
+        const url = new URL(spec);
+        if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+        return url.hostname.toLowerCase().replace(/\.$/, "") || null;
+      } catch {
+        return null;
+      }
+    }
+
+    function hostnameFor(tab) {
+      return hostnameFromSpec(currentSpec(tab));
+    }
+
+    function normalizeWhitelistRule(entry) {
+      let rule = String(entry ?? "").trim().toLowerCase();
+      if (!rule) return null;
+      let isWildcard = false;
+      if (rule.startsWith("*://")) {
+        rule = "http://" + rule.slice(4);
+      }
+      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(rule)) {
+        try {
+          rule = new URL(rule).hostname.toLowerCase();
+        } catch {
+          return null;
+        }
+        if (rule.startsWith("*.")) {
+          isWildcard = true;
+          rule = rule.slice(2);
+        }
+      } else {
+        if (rule.startsWith("*.")) {
+          isWildcard = true;
+          rule = rule.slice(2);
+        }
+        if (!rule || rule.includes("*")) return null;
+        // Bare IPv6 literals (e.g. ::1, fe80::1) contain multiple colons and need brackets for URL().
+        const colonCount = (rule.match(/:/g) || []).length;
+        const candidate =
+          !rule.startsWith("[") && colonCount >= 2 ? `[${rule.split(/[/?#]/)[0]}]` : rule;
+        try {
+          rule = new URL("http://" + candidate).hostname.toLowerCase();
+        } catch {
+          return null;
+        }
+      }
+      rule = rule.replace(/\.$/, "");
+      if (!rule || rule.includes("*")) return null;
+      return isWildcard
+        ? { raw: `*.${rule}`, isWildcard: true, base: rule }
+        : { raw: rule, isWildcard: false, base: rule };
+    }
+
+    function parseWhitelistRules(raw) {
+      const rules = [];
+      const seen = new Set();
+      for (const entry of String(raw ?? "").split(/[,\n]+/)) {
+        const normalized = normalizeWhitelistRule(entry);
+        if (!normalized || seen.has(normalized.raw)) continue;
+        seen.add(normalized.raw);
+        rules.push(normalized);
+      }
+      return rules;
+    }
+
+    function matchWhitelistRules(hostname, rules) {
+      if (!hostname) return null;
+      const host = hostname.toLowerCase().replace(/\.$/, "");
+      for (const rule of rules) {
+        if (rule.isWildcard) {
+          if (host.endsWith("." + rule.base) && host !== rule.base) {
+            return rule;
+          }
+        } else if (host === rule.base) {
+          return rule;
+        }
+      }
+      return null;
+    }
+
+    function getCompiledWhitelist() {
+      const ownRaw = stringPref("whitelist");
+      const respectZen = boolPref("respect-zen-excluded", true);
+      const zenRaw = respectZen ? rawStringPref(ZEN_EXCLUDED_PREF) : "";
+      if (
+        whitelistCache &&
+        whitelistCache.ownRaw === ownRaw &&
+        whitelistCache.respectZen === respectZen &&
+        whitelistCache.zenRaw === zenRaw
+      ) {
+        return whitelistCache;
+      }
+      whitelistCache = {
+        ownRaw,
+        respectZen,
+        zenRaw,
+        ownRules: parseWhitelistRules(ownRaw),
+        zenRules: respectZen ? parseWhitelistRules(zenRaw) : [],
+      };
+      return whitelistCache;
+    }
+
+    function findWhitelistMatch(hostname, compiled = getCompiledWhitelist()) {
+      const own = matchWhitelistRules(hostname, compiled.ownRules);
+      if (own) return { source: "own", rule: own };
+      const zen = matchWhitelistRules(hostname, compiled.zenRules);
+      if (zen) return { source: "zen", rule: zen };
+      return null;
+    }
+
+    function readEvalConfig() {
+      return {
+        prefVersion,
+        protectEssentials: boolPref("protect-essentials", true),
+        protectPinned: boolPref("protect-pinned", true),
+        protectMultiselected: boolPref("protect-multiselected", true),
+        protectMedia: boolPref("protect-media", true),
+        protectDevtools: boolPref("protect-devtools", true),
+        protectSynced: boolPref("protect-synced", false),
+        persistProtection: boolPref("persist-protection", true),
+        backgroundEnabled: boolPref("background-enabled", true),
+        activeTimeout: numberPref("active-timeout", 30, 0, 525_600),
+        backgroundTimeout: numberPref("background-timeout", 10, 0, 525_600),
+        forceDiscard: boolPref("force-discard", false),
+        whitelist: getCompiledWhitelist(),
+      };
+    }
+
+    function updateWhitelistString(currentRaw, hostname, action) {
+      const target = hostname.toLowerCase().replace(/\.$/, "");
+      const entries = String(currentRaw ?? "")
+        .split(/[,\n]+/)
+        .map(entry => entry.trim())
+        .filter(Boolean);
+      if (action === "add") {
+        const exists = entries.some(entry => {
+          const normalized = normalizeWhitelistRule(entry);
+          return normalized && !normalized.isWildcard && normalized.base === target;
+        });
+        if (!exists) entries.push(target);
+      } else if (action === "remove") {
+        return entries
+          .filter(entry => {
+            const normalized = normalizeWhitelistRule(entry);
+            return !(normalized && !normalized.isWildcard && normalized.base === target);
+          })
+          .join(", ");
+      }
+      return entries.join(", ");
+    }
+
+    function workspaceIdFor(tab) {
+      return (
+        tab?.getAttribute?.("zen-workspace-id") ||
+        tab?.closest?.("[zen-workspace-id]")?.getAttribute?.("zen-workspace-id") ||
+        null
+      );
+    }
+
+    function isLocalBackgroundWorkspace(tab) {
+      const workspace = workspaceIdFor(tab);
+      const activeWorkspace = window.gZenWorkspaces?.activeWorkspace;
+      if (workspace && activeWorkspace) {
+        return workspace !== activeWorkspace;
+      }
+      return Boolean(tab.hidden);
+    }
+
+    function isBackgroundWorkspace(tab, windows = null) {
+      const workspace = workspaceIdFor(tab);
+      const activeWorkspace = window.gZenWorkspaces?.activeWorkspace;
+      if (workspace && activeWorkspace) {
+        if (workspace === activeWorkspace) return false;
+        const others = windows ?? otherWindows();
+        return !others.some(win => win.gZenWorkspaces?.activeWorkspace === workspace);
+      }
+      return Boolean(tab.hidden);
+    }
+
+    function getLastActiveTimestamp(tab, now, mutate = true) {
+      let last = lastActive.get(tab);
+      // Set when another window showed this tab; see stampTabAndSplit.
+      if (tab.lumeSleeperLastActive) {
+        last = Math.max(last || 0, tab.lumeSleeperLastActive);
+      }
+      const accessed = Number(tab.lastAccessed);
+      if (Number.isFinite(accessed) && accessed > 0) {
+        last = Math.max(last || 0, accessed);
+      }
+      if (!last || last > now) {
+        last = now;
+        if (mutate) {
+          lastActive.set(tab, last);
+        }
+      }
+      return last;
+    }
+
+    function isDeclinedOnCooldown(tab, now) {
+      const entry = declinedUntil.get(tab);
+      if (!entry) return false;
+      if (entry.until <= now || entry.spec !== currentSpec(tab)) {
+        declinedUntil.delete(tab);
+        return false;
+      }
+      return true;
+    }
+
+    function formatDuration(ms) {
+      if (!Number.isFinite(ms)) return "∞";
+      const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+      if (totalSeconds < 60) return "<1m";
+      const totalMinutes = Math.ceil(totalSeconds / 60);
+      if (totalMinutes < 60) return `${totalMinutes}m`;
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+    }
+
+    function adjustTimestampsForSleepGap(tabs, now, intervalMs) {
+      if (lastTickAt > 0) {
+        const elapsed = now - lastTickAt;
+        const threshold = Math.max(intervalMs * 2, 120_000);
+        if (elapsed > threshold) {
+          const sleepDelta = elapsed - intervalMs;
+          for (const tab of tabs) {
+            if (!isLoaded(tab)) continue;
+            const prior = getLastActiveTimestamp(tab, lastTickAt, false);
+            const shifted = Math.min(now, prior + sleepDelta);
+            lastActive.set(tab, shifted);
+            if (tab.lumeSleeperLastActive) {
+              tab.lumeSleeperLastActive = Math.min(now, tab.lumeSleeperLastActive + sleepDelta);
+            }
+          }
+          debug("Detected OS sleep/clock jump of", Math.round(sleepDelta / 1000), "s; shifted idle timestamps");
+        }
+      }
+      lastTickAt = now;
+      gapIntervalMs = activeIntervalMs;
+    }
+
+    function evaluateTab(tab, now, options = {}, config = readEvalConfig()) {
+      const {
+        ignoreTimeout = false,
+        ignoreDeclineBackoff = false,
+        activeWorkspaceOnly = false,
+        mutate = true,
+        windows = null,
+        copyCache = null,
+      } = options;
+
+      const reject = (reason, label, extra = {}) => ({
+        eligible: false,
+        reason,
+        label,
+        lastActive: extra.lastActive ?? now,
+        idleMs: extra.idleMs ?? 0,
+        remainingMs: extra.remainingMs ?? 0,
+        background: extra.background ?? false,
+        whitelistMatch: extra.whitelistMatch ?? null,
+      });
+
+      if (tab.selected || tab === gBrowser.selectedTab) {
+        return reject("selected", "Selected tab");
+      }
+      const copies = getTabCopies(tab, windows, copyCache);
+      if (copies.some(copy => copy.selected)) {
+        return reject("selected in another window", "Selected in another window");
+      }
+      if (isPlaceholderOrGlance(tab)) {
+        return reject("placeholder or glance", "Placeholder or Glance");
+      }
+      if (!isLoaded(tab)) {
+        return reject("already unloaded", "Already unloaded");
+      }
+      if (tab.hasAttribute("crashed") || tab.linkedBrowser?.isRemoteBrowser === false) {
+        return reject("not discardable", "Not discardable (non-remote or crashed)");
+      }
+      // Zen sets zenModeActive on every tab shown in the current split or Glance.
+      if (tab.linkedBrowser?.zenModeActive) {
+        if (mutate) touchTab(tab, now, windows, copyCache);
+        return reject("visible on screen", "Visible on screen");
+      }
+      if (tab.hasAttribute("has-active-glance")) {
+        if (mutate) touchTab(tab, now, windows, copyCache);
+        return reject("active glance parent", "Visible behind Glance");
+      }
+      if (tab.hasAttribute("busy")) {
+        return reject("loading", "Currently loading");
+      }
+      if (isProtectedTab(tab, { mutate, windows, copies, persistProtection: config.persistProtection })) {
+        return reject("protected", "Protected by Tab Sleeper");
+      }
+      // Set by extensions through tabs.update({ autoDiscardable: false }).
+      if (tab.undiscardable) {
+        return reject("not discardable", "Protected (Not discardable)");
+      }
+      if (config.protectEssentials && isEssential(tab)) {
+        return reject("essential", "Protected (Essential)");
+      }
+      if (config.protectPinned && isPlainPinned(tab)) {
+        return reject("pinned", "Protected (Pinned)");
+      }
+      if (tab.hasAttribute?.("split-view") && !splitGroup(tab)) {
+        return reject("split view group unavailable", "Protected (Split view)");
+      }
+      if (
+        config.protectMultiselected &&
+        (tab.multiselected ||
+          tab.hasAttribute("multiselected") ||
+          tab.hasAttribute("split-view") ||
+          splitGroup(tab))
+      ) {
+        return reject("split or multi-selected", "Protected (Split/Multi-selected)");
+      }
+      if (
+        config.protectMedia &&
+        (tab.soundPlaying ||
+          tab.pictureinpicture ||
+          tab.hasAttribute("soundplaying") ||
+          tab.hasAttribute("pictureinpicture") ||
+          tab.hasAttribute("sharing"))
+      ) {
+        return reject("media or sharing", "Protected (Media/Sharing)");
+      }
+      if (config.protectMedia && hasActiveWebRTC(tab)) {
+        // Closing a connection fires no tab event, so keep the idle clock fresh.
+        if (mutate) touchTab(tab, now, windows, copyCache);
+        return reject("media or sharing", "Protected (Media/Sharing)");
+      }
+      if (config.protectDevtools && hasDevToolsOpen(tab)) {
+        return reject("devtools open", "Protected (DevTools)");
+      }
+      // Opt-in workaround for Zen #17633: discarding a tab synced with another open window can revert history.
+      if (config.protectSynced && copies.length > 0) {
+        return reject("synced across windows", "Protected (Synced across windows)");
+      }
+
+      const hostname = hostnameFor(tab);
+      if (!hostname) {
+        return reject("internal or unsupported URL", "Internal or unsupported URL");
+      }
+
+      const match = findWhitelistMatch(hostname, config.whitelist);
+      if (match) {
+        const label =
+          match.source === "zen"
+            ? `Excluded by Zen (${match.rule.raw})`
+            : `Whitelisted (${match.rule.raw})`;
+        return reject("whitelisted", label, { whitelistMatch: match });
+      }
+
+      if (!ignoreDeclineBackoff && isDeclinedOnCooldown(tab, now)) {
+        return reject("recently declined", "Browser declined unload (cooling down)");
+      }
+
+      if (activeWorkspaceOnly && isLocalBackgroundWorkspace(tab)) {
+        return reject("other workspace", "In another workspace", { background: true });
+      }
+      const background = isBackgroundWorkspace(tab, windows);
+      if (background && !config.backgroundEnabled) {
+        return reject("background workspaces disabled", "Background workspaces disabled", {
+          background,
+        });
+      }
+
+      const last = getLastActiveTimestamp(tab, now, mutate);
+      const idleMs = Math.max(0, now - last);
+      const timeout = background ? config.backgroundTimeout : config.activeTimeout;
+
+      if (!ignoreTimeout) {
+        if (timeout === 0) {
+          return reject(
+            "timeout disabled",
+            background ? "Background timeout disabled (0m)" : "Active timeout disabled (0m)",
+            { lastActive: last, idleMs, background }
+          );
+        }
+        const remainingMs = timeout * 60_000 - idleMs;
+        if (remainingMs > 0) {
+          return reject("not idle long enough", `Sleeps in ~${formatDuration(remainingMs)}`, {
+            lastActive: last,
+            idleMs,
+            remainingMs,
+            background,
+          });
+        }
+      }
+
+      return {
+        eligible: true,
+        reason: null,
+        label: "Eligible to sleep on next sweep",
+        lastActive: last,
+        idleMs,
+        remainingMs: 0,
+        background,
+        whitelistMatch: null,
+      };
+    }
+
+    // Zen unloads a whole split view as soon as one of its tabs is unloaded, so
+    // every loaded tab in a split is evaluated and flushed as a single atomic unit.
+    function evaluateUnit(tab, now, options = {}, config = readEvalConfig()) {
+      const members = splitGroupTabs(tab).filter(isLoaded);
+      if (!members.length) {
+        return {
+          eligible: false,
+          reason: "already unloaded",
+          label: "Already unloaded",
+          tabs: [tab],
+          primaryTab: tab,
+          lastActive: now,
+          allBackground: false,
+          countedSize: 0,
+        };
+      }
+
+      const windows = options.windows ?? null;
+      const copyCache = options.copyCache ?? null;
+      const selfEval = evaluateTab(tab, now, options, config);
+      if (!selfEval.eligible) {
+        return {
+          eligible: false,
+          reason: selfEval.reason,
+          label: selfEval.label,
+          tabs: members,
+          primaryTab: tab,
+          lastActive: selfEval.lastActive,
+          allBackground: selfEval.background,
+          countedSize: countLoadedForMinimum(members, config, windows, copyCache),
+          whitelistMatch: selfEval.whitelistMatch,
+        };
+      }
+
+      let newestActive = selfEval.lastActive;
+      let allBackground = selfEval.background;
+
+      for (const other of members) {
+        if (other === tab) continue;
+        const otherEval = evaluateTab(other, now, options, config);
+        if (!otherEval.eligible) {
+          return {
+            eligible: false,
+            reason: `split with a tab that must stay loaded (${otherEval.reason})`,
+            label: `Split pane protected (${otherEval.label})`,
+            tabs: members,
+            primaryTab: tab,
+            lastActive: Math.max(newestActive, otherEval.lastActive),
+            allBackground: allBackground && otherEval.background,
+            countedSize: countLoadedForMinimum(members, config, windows, copyCache),
+          };
+        }
+        newestActive = Math.max(newestActive, otherEval.lastActive);
+        allBackground = allBackground && otherEval.background;
+      }
+
+      return {
+        eligible: true,
+        reason: null,
+        label: selfEval.label,
+        tabs: members,
+        primaryTab: tab,
+        lastActive: newestActive,
+        allBackground,
+        countedSize: countLoadedForMinimum(members, config, windows, copyCache),
+      };
+    }
+
+    function buildSortedCandidateUnits(tabs, now, options = {}, config = readEvalConfig()) {
+      const seenGroups = new Set();
+      const units = [];
+      const logDebug = isDebugEnabled();
+      for (const tab of tabs) {
+        if (!isLoaded(tab)) continue;
+        const group = splitGroup(tab);
+        if (group) {
+          if (seenGroups.has(group)) continue;
+          seenGroups.add(group);
+        }
+        const unit = evaluateUnit(tab, now, options, config);
+        if (!unit.eligible) {
+          if (logDebug) debug("Skipped tab:", unit.reason, tab);
+          continue;
+        }
+        units.push(unit);
+      }
+      // Evict background workspace tabs before active workspace tabs, and oldest-idle first.
+      units.sort((a, b) => {
+        if (a.allBackground !== b.allBackground) {
+          return a.allBackground ? -1 : 1;
+        }
+        return a.lastActive - b.lastActive;
+      });
+      return units;
+    }
+
+    function inspectDialogManager(manager) {
+      if (!manager || typeof manager !== "object") {
+        return { recognized: false, open: false };
+      }
+      if (typeof manager.hasDialogs === "boolean") {
+        return { recognized: true, open: manager.hasDialogs };
+      }
+      if (Array.isArray(manager._dialogs)) {
+        return { recognized: true, open: manager._dialogs.length > 0 };
+      }
+      return { recognized: false, open: false };
+    }
+
+    function hasOpenTabDialogs(browser) {
+      if (!browser) return false;
+      let box;
+      try {
+        box = browser.tabDialogBox;
+      } catch (error) {
+        reportOnce("Could not inspect tab dialog box; keeping tab loaded to be safe:", error);
+        return true;
+      }
+      if (!box) return false;
+      try {
+        const tabMgr = inspectDialogManager(box._tabDialogManager);
+        const contentMgr = inspectDialogManager(box._contentDialogManager);
+        if (tabMgr.open || contentMgr.open) return true;
+        if (!tabMgr.recognized && !contentMgr.recognized) {
+          reportOnce(
+            "Unrecognized TabDialogBox structure; keeping tabs with dialog boxes loaded to be safe"
+          );
+          return true;
+        }
+        return false;
+      } catch (error) {
+        reportOnce("Could not inspect open tab dialogs; keeping tab loaded to be safe:", error);
+        return true;
+      }
+    }
+
+    const TIMEOUT_SENTINEL = Symbol("timeout");
+
+    function withTimeout(promise, ms) {
+      let timeoutId;
+      const timeoutPromise = new Promise(resolve => {
+        timeoutId = window.setTimeout(() => resolve(TIMEOUT_SENTINEL), ms);
+      });
+      return Promise.race([Promise.resolve(promise), timeoutPromise]).finally(() => {
+        window.clearTimeout(timeoutId);
+      });
+    }
+
+    // Check leave-page handlers before discarding: Zen force-discards split siblings,
+    // and Firefox's discardBrowser({ forceDiscard: true }) calls permitUnload("unload").
+    async function canUnloadQuietly(tabs) {
+      for (const tab of tabs) {
+        try {
+          const browser = tab.linkedBrowser;
+          if (!browser?.hasBeforeUnload) continue;
+          if (typeof browser.asyncPermitUnload !== "function") return false;
+          const result = await withTimeout(browser.asyncPermitUnload("dontUnload"), FLUSH_TIMEOUT_MS);
+          if (result === TIMEOUT_SENTINEL) {
+            debug("Timed out querying beforeunload state; cooling down:", tab);
+            return false;
+          }
+          if (!result?.permitUnload) return false;
+        } catch (error) {
+          debug("Could not query beforeunload state; cooling down:", tab, error);
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function backOff(tabs) {
+      const until = Date.now() + DECLINE_BACKOFF_MS;
+      for (const tab of tabs) {
+        declinedUntil.set(tab, { until, spec: currentSpec(tab) });
+      }
+    }
+
+    async function discardUnit(unit, evalOptions, floorTarget, config = readEvalConfig()) {
+      const myRun = run;
+      // Check open dialogs before flushing to avoid unnecessary SessionStore IPC.
+      if (!config.forceDiscard && unit.tabs.some(tab => hasOpenTabDialogs(tab.linkedBrowser))) {
+        backOff(unit.tabs);
+        debug("Tab has an open dialog; cooling down:", unit.primaryTab);
+        return { aborted: false, discarded: false };
+      }
+
+      for (const tab of unit.tabs) {
+        const flushResult = await withTimeout(gBrowser.prepareDiscardBrowser(tab), FLUSH_TIMEOUT_MS);
+        if (run !== myRun) return { aborted: true, discarded: false };
+        if (flushResult === TIMEOUT_SENTINEL) {
+          backOff(unit.tabs);
+          reportOnce("Timed out waiting for a tab to flush state; skipping it for now", tab);
+          return { aborted: false, discarded: false };
+        }
+      }
+
+      if (config.prefVersion !== prefVersion) {
+        config = readEvalConfig();
+      }
+
+      const quiet = await canUnloadQuietly(unit.tabs);
+      if (run !== myRun) return { aborted: true, discarded: false };
+      if (!quiet) {
+        backOff(unit.tabs);
+        debug("Tab would prompt on unload; cooling down:", unit.primaryTab);
+        return { aborted: false, discarded: false };
+      }
+      if (config.prefVersion !== prefVersion) {
+        config = readEvalConfig();
+      }
+
+      // Firefox's discardBrowser checks tab-modal dialogs, not content-modal alert/confirm/prompt.
+      if (!config.forceDiscard && unit.tabs.some(tab => hasOpenTabDialogs(tab.linkedBrowser))) {
+        backOff(unit.tabs);
+        debug("Tab has an open dialog; cooling down:", unit.primaryTab);
+        return { aborted: false, discarded: false };
+      }
+
+      const flushedAt = Date.now();
+      const others = otherWindows();
+      const recheckCopyCache = new WeakMap();
+      const recheckOptions = { ...evalOptions, windows: others, copyCache: recheckCopyCache };
+      let currentTabs = null;
+      let loadedNow = null;
+
+      if (floorTarget > 0) {
+        currentTabs = allTabs();
+        loadedNow = countLoadedForMinimum(currentTabs, config, others, recheckCopyCache);
+      }
+
+      for (const tab of unit.tabs) {
+        const tabGlobal = tab.documentGlobal ?? tab.ownerGlobal;
+        const open = currentTabs
+          ? currentTabs.includes(tab)
+          : typeof tab.isConnected === "boolean"
+            ? tab.isConnected && !tab.closing && (!tabGlobal || tabGlobal === window)
+            : (currentTabs = allTabs()).includes(tab);
+        if (!open) {
+          debug("Tab closed during state flush; skipping", tab);
+          return loadedNow === null
+            ? { aborted: false, discarded: false, discardedCount: 0 }
+            : { aborted: false, discarded: false, loaded: loadedNow };
+        }
+      }
+
+      const recheck = evaluateUnit(unit.primaryTab, flushedAt, recheckOptions, config);
+      if (recheck.tabs.some(tab => !unit.tabs.includes(tab))) {
+        debug("Split view membership grew during state flush; skipping", unit.primaryTab);
+        return loadedNow === null
+          ? { aborted: false, discarded: false, discardedCount: 0 }
+          : { aborted: false, discarded: false, loaded: loadedNow };
+      }
+      if (!recheck.eligible || (loadedNow !== null && loadedNow - recheck.countedSize < floorTarget)) {
+        debug("Tab or window changed during state flush; skipping", unit.primaryTab);
+        return loadedNow === null
+          ? { aborted: false, discarded: false, discardedCount: 0 }
+          : { aborted: false, discarded: false, loaded: loadedNow };
+      }
+
+      const recheckIsSplit = recheck.tabs.length > 1;
+      const discarded = gBrowser.discardBrowser(unit.primaryTab, {
+        forceDiscard: config.forceDiscard,
+        skipOnClose: true,
+      });
+      if (discarded) {
+        if (recheckIsSplit) {
+          const startedAt = Date.now();
+          for (const tab of recheck.tabs) {
+            if (tab.linkedPanel && !isUnloadedAttr(tab)) splitUnloadStarted.set(tab, startedAt);
+          }
+        }
+        debug("Unloaded tab(s):", recheck.tabs);
+      } else {
+        backOff(recheck.tabs);
+        debug("Browser declined to unload tab; cooling down:", unit.primaryTab);
+      }
+
+      const discardedCount = discarded
+        ? Math.max(0, recheck.countedSize - countLoadedForMinimum(recheck.tabs, config, others, recheckCopyCache))
+        : 0;
+
+      if (loadedNow !== null) {
+        return {
+          aborted: false,
+          discarded: Boolean(discarded),
+          loaded: Math.max(0, loadedNow - discardedCount),
+        };
+      }
+      return {
+        aborted: false,
+        discarded: Boolean(discarded),
+        discardedCount,
+      };
+    }
+
+    async function sweep(options = {}) {
+      const { manual = false, ignoreTimeout = false, activeWorkspaceOnly = false } = options;
+      if (!running) return;
+      if (sweeping) {
+        if (manual) {
+          const intent = {
+            manual: true,
+            ignoreTimeout: Boolean(ignoreTimeout),
+            activeWorkspaceOnly: Boolean(activeWorkspaceOnly),
+          };
+          const exists = pendingManualSweeps.some(
+            queued =>
+              queued.ignoreTimeout === intent.ignoreTimeout &&
+              queued.activeWorkspaceOnly === intent.activeWorkspaceOnly
+          );
+          if (!exists) {
+            pendingManualSweeps.push(intent);
+          }
+          debug("Queued manual sweep until in-flight sweep completes");
+        } else {
+          lastTickAt = Date.now();
+          gapIntervalMs = activeIntervalMs;
+        }
+        return;
+      }
+      if (!manual && isPaused()) {
+        lastTickAt = Date.now();
+        const others = otherWindows();
+        if (others.length) {
+          for (const tab of allTabs()) markPageState(tab, others);
+        }
+        debug("Sweep skipped: auto-unloading is paused");
+        return;
+      }
+      if (!manual && boolPref("ignore-private", true)) {
+        const privateState = getPrivateWindowState();
+        if (privateState === true) {
+          lastTickAt = Date.now();
+          debug("Sweep skipped: private browsing window");
+          return;
+        }
+        if (privateState === null) {
+          lastTickAt = Date.now();
+          reportOnce(
+            "Could not determine whether this window is private; skipping automatic sweeps while ignore-private is enabled"
+          );
+          return;
+        }
+      }
+      if (
+        typeof gBrowser.prepareDiscardBrowser !== "function" ||
+        typeof gBrowser.discardBrowser !== "function"
+      ) {
+        reportOnce(
+          "This browser version lacks the functions needed to unload tabs safely; nothing is unloaded"
+        );
+        return;
+      }
+
+      sweeping = true;
+      try {
+        const others = otherWindows();
+        const tabs = allTabs();
+        const copyCache = new WeakMap();
+        // Catches copies that no event reached, such as those in a new window.
+        if (others.length > 0 || hadOtherWindows) {
+          for (const tab of tabs) markPageState(tab, others, copyCache);
+          hadOtherWindows = others.length > 0;
+        }
+        const now = Date.now();
+        const intervalMs =
+          Math.max(gapIntervalMs, activeIntervalMs) ||
+          Math.min(numberPref("sweep-interval", 60, 1, 86_400) * 1000, 2147483647);
+        if (!ignoreTimeout) {
+          adjustTimestampsForSleepGap(tabs, now, intervalMs);
+        }
+
+        let config = readEvalConfig();
+        let loaded = countLoadedForMinimum(tabs, config, others, copyCache);
+        const minimum =
+          manual && ignoreTimeout && activeWorkspaceOnly
+            ? 0
+            : Math.floor(numberPref("minimum-loaded", 5, 0, 100_000));
+        debug("Sweep started:", loaded, "counted loaded tabs (minimum:", minimum, ")");
+
+        const evalOptions = {
+          ignoreTimeout,
+          ignoreDeclineBackoff: manual,
+          activeWorkspaceOnly,
+          mutate: true,
+          windows: others,
+          copyCache,
+        };
+
+        const runPass = async (units, passOptions, floorTarget) => {
+          for (const unit of units) {
+            if (floorTarget > 0 && loaded <= floorTarget) {
+              debug("Loaded tab floor reached:", floorTarget);
+              break;
+            }
+            if (floorTarget > 0 && loaded - unit.countedSize < floorTarget) {
+              debug("Skipping split group that would drop below floor:", floorTarget, unit.primaryTab);
+              continue;
+            }
+            try {
+              if (config.prefVersion !== prefVersion) {
+                config = readEvalConfig();
+              }
+              const result = await discardUnit(unit, passOptions, floorTarget, config);
+              if (result.aborted) return true;
+              if (typeof result.loaded === "number") {
+                loaded = result.loaded;
+              } else if (typeof result.discardedCount === "number") {
+                loaded = Math.max(0, loaded - result.discardedCount);
+              }
+            } catch (error) {
+              reportOnce(`Could not unload a tab: ${error}`, unit.primaryTab, error);
+            }
+          }
+          return false;
+        };
+
+        const primaryUnits = buildSortedCandidateUnits(tabs, now, evalOptions, config);
+        if (await runPass(primaryUnits, evalOptions, minimum)) return;
+
+        // Optional hard cap: trim oldest eligible tabs when loaded count exceeds max-loaded.
+        const maxLoaded = Math.floor(numberPref("max-loaded", 0, 0, 100_000));
+        if (!ignoreTimeout && !activeWorkspaceOnly && maxLoaded > 0) {
+          const capTarget = Math.max(maxLoaded, minimum);
+          if (config.prefVersion !== prefVersion) {
+            config = readEvalConfig();
+          }
+          const capOthers = otherWindows();
+          const capCopyCache = new WeakMap();
+          const currentTabs = allTabs();
+          loaded = countLoadedForMinimum(currentTabs, config, capOthers, capCopyCache);
+          if (loaded > capTarget) {
+            const capOptions = {
+              ...evalOptions,
+              ignoreTimeout: true,
+              windows: capOthers,
+              copyCache: capCopyCache,
+            };
+            const capUnits = buildSortedCandidateUnits(currentTabs, Date.now(), capOptions, config);
+            debug("Max-loaded cap active:", loaded, ">", capTarget);
+            await runPass(capUnits, capOptions, capTarget);
+          }
+        }
+      } catch (error) {
+        reportOnce(`Sweep failed: ${error}`, error);
+      } finally {
+        sweeping = false;
+        if (pendingManualSweeps.length > 0 && running) {
+          const next = pendingManualSweeps.shift();
+          void sweep(next);
+        }
+      }
+    }
+
+    function resetTimer() {
+      window.clearInterval(timer);
+      const seconds = numberPref("sweep-interval", 60, 1, 86_400);
+      const nextMs = Math.min(seconds * 1000, 2147483647);
+      gapIntervalMs = Math.max(gapIntervalMs, activeIntervalMs, nextMs);
+      activeIntervalMs = nextMs;
+      timer = window.setInterval(() => sweep(), activeIntervalMs);
+    }
+
+    function updateDimming() {
+      const dim = boolPref("dim-unloaded", true);
+      document.documentElement.toggleAttribute(DIM, dim);
+      if (dim) {
+        try {
+          const fadePending = Services.prefs.getBoolPref("browser.tabs.fadeOutUnloadedTabs", false);
+          const fadeDiscarded = Services.prefs.getBoolPref(
+            "browser.tabs.fadeOutExplicitlyUnloadedTabs",
+            false
+          );
+          if (fadePending || fadeDiscarded) {
+            debug(
+              "Both lume.sleeper.dim-unloaded and a native Firefox fade-out pref (browser.tabs.fadeOutUnloadedTabs / browser.tabs.fadeOutExplicitlyUnloadedTabs) are enabled; tabs may appear extra dim."
+            );
+          }
+        } catch {
+          // Ignore if pref is absent.
+        }
+      }
+    }
+
+    function onPrefChanged(_subject, _topic, name) {
+      prefVersion++;
+      if (name === PREF + "sweep-interval" && startupSettled) resetTimer();
+      if (name === PREF + "dim-unloaded") updateDimming();
+      if (name === PREF + "debug") debugEnabled = null;
+      if (name === PREF + "whitelist" || name === PREF + "respect-zen-excluded") {
+        whitelistCache = null;
+      }
+    }
+
+    function onZenExcludedPrefChanged() {
+      prefVersion++;
+      whitelistCache = null;
+    }
+
+    function getTabStatusLabel(tab, windows = null) {
+      if (isPaused()) return "Status: Auto-unloading paused";
+      if (boolPref("ignore-private", true)) {
+        const privateState = getPrivateWindowState();
+        if (privateState === true) {
+          return "Status: Disabled in Private Window";
+        }
+        if (privateState === null) {
+          return "Status: Disabled (Private Window check unavailable)";
+        }
+      }
+      if (!tab) return "Status: No tab selected";
+      // A split essential's tile never loads a page itself: report on its tabs.
+      if (tab.hasAttribute("lume-split-tile")) {
+        const pair = pairOf(splitDataOf(tab)?.id);
+        const half = pair.a ?? pair.b;
+        if (!half) return "Status: Already unloaded";
+        return getTabStatusLabel(half, windows);
+      }
+      if (tab.selected || tab === gBrowser.selectedTab) {
+        return "Status: Selected tab";
+      }
+      if (isPlaceholderOrGlance(tab)) {
+        return "Status: Placeholder or Glance";
+      }
+      if (tab.hasAttribute("busy")) {
+        return "Status: Currently loading";
+      }
+      const others = windows ?? otherWindows();
+      if (!holdsPage(tab) && others.length) {
+        // The window that holds the page knows the tab's real state.
+        const holder = findPageHolder(tab, others);
+        if (holder) {
+          if (holder.tab.selected) return "Status: Selected in another window";
+          return holder.win.lumeSleeperStatus?.(holder.tab) ?? "Status: Loaded in another window";
+        }
+        const copies = tabCopies(tab, others);
+        if (copies.some(copy => copy.selected)) {
+          return "Status: Selected in another window";
+        }
+        if (copies.some(copy => copy.hasAttribute?.("busy"))) {
+          return "Status: Currently loading";
+        }
+        if (copies.some(isCopyLoadedOrLoading)) {
+          return "Status: Loaded in another window";
+        }
+        if (copies.some(isUnloadedAttr)) {
+          return "Status: Already unloaded";
+        }
+      }
+      const config = readEvalConfig();
+      const copyCache = new WeakMap();
+      const unit = evaluateUnit(tab, Date.now(), { mutate: false, windows: others, copyCache }, config);
+      if (unit.eligible) {
+        const minimum = Math.floor(numberPref("minimum-loaded", 5, 0, 100_000));
+        if (minimum > 0) {
+          const loaded = countLoadedForMinimum(allTabs(), config, others, copyCache);
+          if (loaded <= minimum || loaded - unit.countedSize < minimum) {
+            return `Status: Idle, kept by minimum loaded (${minimum})`;
+          }
+        }
+      } else if (unit.reason === "not idle long enough" || unit.reason === "timeout disabled") {
+        const maxLoaded = Math.floor(numberPref("max-loaded", 0, 0, 100_000));
+        if (maxLoaded > 0) {
+          const minimum = Math.floor(numberPref("minimum-loaded", 5, 0, 100_000));
+          const capTarget = Math.max(maxLoaded, minimum);
+          const loaded = countLoadedForMinimum(allTabs(), config, others, copyCache);
+          if (loaded > capTarget) {
+            const capUnit = evaluateUnit(
+              tab,
+              Date.now(),
+              { mutate: false, windows: others, copyCache, ignoreTimeout: true },
+              config
+            );
+            if (capUnit.eligible && loaded - capUnit.countedSize >= capTarget) {
+              return `Status: May trim on next sweep (max loaded: ${capTarget})`;
+            }
+          }
+        }
+      }
+      return `Status: ${unit.label}`;
+    }
+
+    function hydrateAllTabs() {
+      try {
+        const others = otherWindows();
+        for (const tab of allTabs()) {
+          hydrateProtectedTab(tab);
+          if (others.length) {
+            isProtectedTab(tab, { mutate: true, windows: others });
+            markPageState(tab, others);
+          }
+        }
+      } catch (error) {
+        reportOnce("Could not hydrate tab state:", error);
+      }
+    }
+
+    function attachWorkspaceListener() {
+      if (!running || workspaceListenerAttached) return;
+      const manager = window.gZenWorkspaces;
+      if (!manager?.addChangeListeners) return;
+      workspaceManager = manager;
+      workspaceManager.addChangeListeners(rememberSelection);
+      workspaceListenerAttached = true;
+    }
+
+    function finishStartup({ fromPromise = false } = {}) {
+      if (!running) return;
+      if (startupTimer !== undefined) {
+        window.clearTimeout(startupTimer);
+        startupTimer = undefined;
+      }
+      if (fromPromise) {
+        const now = Date.now();
+        previousTab = gBrowser.selectedTab;
+        if (previousTab) {
+          stampTabAndSplit(previousTab, now, otherWindows());
+        }
+        attachWorkspaceListener();
+        hydrateAllTabs();
+      }
+      if (!startupSettled) {
+        startupSettled = true;
+        lastTickAt = Date.now();
+        resetTimer();
+      }
+    }
+
+    function onSessionRestoreReady() {
+      if (!running) return;
+      attachWorkspaceListener();
+      hydrateAllTabs();
+    }
+
+    // Starts sweeping this window. Lume calls it once the window has finished
+    // starting, and again whenever the sleeper is switched back on.
+    function start() {
+      if (running || !window.gBrowser?.tabContainer) return;
+      running = true;
+      const myRun = ++run;
+      root.setAttribute(RUNNING, "");
+
+      const now = Date.now();
+      const others = otherWindows();
+      lastTickAt = now;
+      previousTab = gBrowser.selectedTab;
+      if (previousTab) {
+        stampTabAndSplit(previousTab, now, others);
+      }
+      hydrateAllTabs();
+      if (others.some(win => win.lumeSleeperPaused)) {
+        window.lumeSleeperPaused = true;
+      }
+
+      gBrowser.tabContainer.addEventListener("TabSelect", rememberSelection);
+      gBrowser.tabContainer.addEventListener("TabOpen", onTabOpen);
+      gBrowser.tabContainer.addEventListener("TabClose", onTabClose);
+      gBrowser.tabContainer.addEventListener("TabAttrModified", onTabAttrModified);
+      gBrowser.tabContainer.addEventListener("TabBrowserDiscarded", onTabBrowserDiscarded);
+      gBrowser.tabContainer.addEventListener("SSTabRestored", onTabRestored);
+      window.addEventListener("SSWindowStateReady", onSessionRestoreReady);
+      window.addEventListener("SSWindowRestored", onSessionRestoreReady);
+
+      const startupPromises = [];
+      for (const promise of [getSessionStore()?.promiseAllWindowsRestored, window.gZenWorkspaces?.promiseInitialized]) {
+        if (typeof promise?.then !== "function") continue;
+        startupPromises.push(promise);
+        promise
+          .then(() => {
+            if (run !== myRun) return;
+            attachWorkspaceListener();
+            hydrateAllTabs();
+          })
+          .catch(() => {});
+      }
+
+      // Zen assigns synced tab IDs after TabOpen, and TabAttrModified does not observe "id".
+      if (typeof MutationObserver === "function") {
+        try {
+          tabIdObserver = new MutationObserver(records => {
+            if (!running) return;
+            const updated = new Set();
+            for (const record of records) {
+              const target = record.target;
+              if (
+                target?.id &&
+                (target.localName === "tab" || target.tagName?.toLowerCase?.() === "tab")
+              ) {
+                updated.add(target);
+              }
+            }
+            if (!updated.size) return;
+            const others = otherWindows();
+            if (!others.length) return;
+            for (const tab of updated) {
+              if (tab.closing || tab.isConnected === false) continue;
+              syncTabFromOtherWindows(tab, others);
+            }
+          });
+          tabIdObserver.observe(gBrowser.tabContainer, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["id"],
+          });
+        } catch (error) {
+          debug("Could not observe synced tab ID assignments:", error);
+          tabIdObserver = null;
+        }
+      }
+
+      attachWorkspaceListener();
+      Services.prefs.addObserver(PREF, onPrefChanged);
+      Services.prefs.addObserver(ZEN_EXCLUDED_PREF, onZenExcludedPrefChanged);
+
+      window.lumeSleeperStatus = getTabStatusLabel;
+      updateDimming();
+      if (startupPromises.length === 0) {
+        finishStartup({ fromPromise: false });
+      } else {
+        startupTimer = window.setTimeout(() => {
+          startupTimer = undefined;
+          finishStartup({ fromPromise: false });
+        }, STARTUP_TIMEOUT_MS);
+        Promise.allSettled(startupPromises).then(() => {
+          if (run === myRun) finishStartup({ fromPromise: true });
+        });
+      }
+    }
+
+    // Stops sweeping: the sleeper was switched off, or the window is closing.
+    // Per-tab protection stays saved for when it's on again.
+    function stop({ windowClosing = false } = {}) {
+      if (!running) return;
+      running = false;
+      run++;
+      pendingManualSweeps = [];
+      if (startupTimer !== undefined) {
+        window.clearTimeout(startupTimer);
+        startupTimer = undefined;
+      }
+      startupSettled = false;
+      let tabs = [];
+      try {
+        tabs = allTabs();
+      } catch (error) {
+        debug("Could not list tabs while stopping:", error);
+      }
+      if (windowClosing) {
+        handOverToOtherWindows(tabs, otherWindows());
+      }
+      debugEnabled = null;
+      window.clearInterval(timer);
+      lastTickAt = 0;
+      activeIntervalMs = 0;
+      gapIntervalMs = 0;
+      hadOtherWindows = false;
+      Services.prefs.removeObserver(PREF, onPrefChanged);
+      Services.prefs.removeObserver(ZEN_EXCLUDED_PREF, onZenExcludedPrefChanged);
+      gBrowser.tabContainer?.removeEventListener("TabSelect", rememberSelection);
+      gBrowser.tabContainer?.removeEventListener("TabOpen", onTabOpen);
+      gBrowser.tabContainer?.removeEventListener("TabClose", onTabClose);
+      gBrowser.tabContainer?.removeEventListener("TabAttrModified", onTabAttrModified);
+      gBrowser.tabContainer?.removeEventListener("TabBrowserDiscarded", onTabBrowserDiscarded);
+      gBrowser.tabContainer?.removeEventListener("SSTabRestored", onTabRestored);
+      window.removeEventListener("SSWindowStateReady", onSessionRestoreReady);
+      window.removeEventListener("SSWindowRestored", onSessionRestoreReady);
+      tabIdObserver?.disconnect();
+      tabIdObserver = null;
+      if (workspaceListenerAttached) {
+        workspaceManager?.removeChangeListeners?.(rememberSelection);
+        workspaceListenerAttached = false;
+      }
+      previousTab = null;
+      workspaceManager = null;
+      whitelistCache = null;
+      root.removeAttribute(RUNNING);
+      root.removeAttribute(DIM);
+      delete window.lumeSleeperPaused;
+      delete window.lumeSleeperStatus;
+      for (const tab of tabs) {
+        tab.removeAttribute(PAGE);
+        delete tab.lumeSleeperLastActive;
+      }
+    }
+
+    // For Lume's "Unload Other Tabs" (28p): tabs protected here stay loaded, and
+    // so do whitelisted sites while the sleeper is on. Asks the setting, not this
+    // window's sleeper: the address bar's list of actions can outlive its window.
+    function keeps(tab) {
+      if (isProtectedTab(tab, { mutate: false })) return true;
+      return Services.prefs.getBoolPref(TAB_SLEEPER_PREF, true) && Boolean(findWhitelistMatch(hostnameFor(tab)));
+    }
+
+    // The tab menu's whitelist item adds or removes the tab's own host.
+    function toggleWhitelist(hostname) {
+      const match = findWhitelistMatch(hostname);
+      if (match && !(match.source === "own" && !match.rule.isWildcard)) return;
+      Services.prefs.setStringPref(
+        PREF + "whitelist",
+        updateWhitelistString(stringPref("whitelist"), hostname, match ? "remove" : "add")
+      );
+      whitelistCache = null;
+    }
+
+    return {
+      start,
+      stop,
+      sweep,
+      keeps,
+      isPaused,
+      setPaused,
+      isProtectedTab,
+      setTabProtected,
+      isPlaceholderOrGlance,
+      otherWindows,
+      statusOf: getTabStatusLabel,
+      hostnameOf: (tab, windows) => hostnameFromSpec(tabSpec(tab, windows)),
+      whitelistMatch: hostname => findWhitelistMatch(hostname),
+      toggleWhitelist,
+      debug,
+    };
+  })();
+  // ---------- Tab sleeper's place in the tabs' right-click menu, and its switch
+  // (Lume Settings > Tab sleeper). The sleeping itself is 28v.
+  //
+  // Ported from Zen Tab Sleeper 1.1.3, Copyright (c) 2026 Wayfinder24.
+  // This Source Code Form is subject to the terms of the Mozilla Public
+  // License, v. 2.0. If a copy of the MPL was not distributed with this
+  // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+  function createTabSleeperMenu() {
+    const contextMenu = document.getElementById("tabContextMenu");
+    let separator = null;
+    let menu = null;
+    let items = null;
+
+    const contextTab = () => window.TabContextMenu?.contextTab ?? null;
+
+    const updateLabel = () => {
+      menu?.setAttribute("label", tabSleeper.isPaused() ? "Tab Sleeper (Paused)" : "Tab Sleeper");
+    };
+
+    const onContextMenuShowing = (event) => {
+      if (event.target === contextMenu) {
+        updateLabel();
+      }
+    };
+
+    const onSubmenuShowing = (event) => {
+      if (event.target !== event.currentTarget) {
+        return;
+      }
+      const tab = contextTab();
+      const others = tabSleeper.otherWindows();
+      items.status.setAttribute("label", tabSleeper.statusOf(tab, others));
+      items.protect.disabled = !tab || tabSleeper.isPlaceholderOrGlance(tab);
+      // Presence, not value: menuitem[checked] > .menu-icon draws the tick for checked="false" too.
+      items.protect.toggleAttribute("checked", tabSleeper.isProtectedTab(tab, { mutate: false, windows: others }));
+      items.pause.toggleAttribute("checked", tabSleeper.isPaused());
+
+      const hostname = tab ? tabSleeper.hostnameOf(tab, others) : null;
+      const match = hostname ? tabSleeper.whitelistMatch(hostname) : null;
+      const own = match?.source === "own" && !match.rule.isWildcard;
+      items.whitelist.disabled = !hostname || (!!match && !own);
+      items.whitelist.setAttribute(
+        "label",
+        !hostname
+          ? "Whitelist Domain (unavailable)"
+          : own
+            ? `Remove ${hostname} from Whitelist`
+            : match
+              ? `${match.source === "zen" ? "Excluded by Zen" : "Whitelisted by"} ${match.rule.raw}`
+              : `Whitelist ${hostname}`
+      );
+    };
+
+    const item = (popup, id, label, command, type) => {
+      const el = document.createXULElement("menuitem");
+      el.id = `lume-sleeper-${id}`;
+      el.setAttribute("label", label);
+      if (type) {
+        el.setAttribute("type", type);
+      }
+      if (command) {
+        el.addEventListener("command", command);
+      }
+      popup.append(el);
+      return el;
+    };
+
+    function add() {
+      if (menu || !contextMenu) {
+        return;
+      }
+      separator = document.createXULElement("menuseparator");
+      separator.id = "lume-sleeper-separator";
+      menu = document.createXULElement("menu");
+      menu.id = "lume-sleeper-menu";
+      const popup = document.createXULElement("menupopup");
+      popup.id = "lume-sleeper-popup";
+
+      const status = item(popup, "status", "Status: Checking...", null);
+      status.disabled = true;
+      popup.append(document.createXULElement("menuseparator"));
+      const protect = item(
+        popup,
+        "protect",
+        "Protect Tab from Auto-Unload",
+        () => {
+          const tab = contextTab();
+          if (tab) {
+            tabSleeper.setTabProtected(tab, !tabSleeper.isProtectedTab(tab));
+          }
+        },
+        "checkbox"
+      );
+      const whitelist = item(popup, "whitelist", "Whitelist Domain", () => {
+        const tab = contextTab();
+        const hostname = tab && tabSleeper.hostnameOf(tab);
+        if (hostname) {
+          tabSleeper.toggleWhitelist(hostname);
+        }
+      });
+      popup.append(document.createXULElement("menuseparator"));
+      const pause = item(
+        popup,
+        "pause",
+        "Pause Auto-Unloading",
+        () => {
+          tabSleeper.setPaused(!tabSleeper.isPaused());
+          tabSleeper.debug(tabSleeper.isPaused() ? "Auto-unloading paused" : "Auto-unloading resumed");
+        },
+        "checkbox"
+      );
+      item(popup, "sweep", "Sweep Idle Tabs Now", () => tabSleeper.sweep({ manual: true }));
+      item(popup, "unload-space", "Unload Other Tabs in Space", () =>
+        tabSleeper.sweep({ manual: true, ignoreTimeout: true, activeWorkspaceOnly: true })
+      );
+      items = { status, protect, whitelist, pause };
+
+      popup.addEventListener("popupshowing", onSubmenuShowing);
+      contextMenu.addEventListener("popupshowing", onContextMenuShowing);
+      menu.append(popup);
+      contextMenu.append(separator, menu);
+      // (Pause covers every window: the one that sets it relabels the others' menus)
+      window.lumeSleeperUpdateMenuLabel = updateLabel;
+      updateLabel();
+    }
+
+    function remove() {
+      contextMenu?.removeEventListener("popupshowing", onContextMenuShowing);
+      separator?.remove();
+      menu?.remove();
+      separator = menu = items = null;
+      delete window.lumeSleeperUpdateMenuLabel;
+    }
+
+    return { add, remove };
+  }
+
+  function watchTabSleeper() {
+    const menu = createTabSleeperMenu();
+    // on or off as the setting changes, no restart needed
+    const apply = () => {
+      if (Services.prefs.getBoolPref(TAB_SLEEPER_PREF, true)) {
+        tabSleeper.start();
+        menu.add();
+      } else {
+        menu.remove();
+        tabSleeper.stop();
+      }
+    };
+    window.addEventListener("unload", () => tabSleeper.stop({ windowClosing: true }), { once: true });
+    watchPrefs(TAB_SLEEPER_PREF, apply);
+    apply();
+  }
   // ---------- Links in Glance (lume.glance.links, #592): with it on, a plain click on a link
   // opens it in Glance, every link or only those to another site, and Shift+click opens it in
   // a new tab. LumeChild takes the click in the page; here it's checked again (the setting, a web
@@ -24381,6 +26483,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     safely("quietZenHaptics", quietZenHaptics);
     safely("watchHapticsMute", watchHapticsMute);
     safely("watchUnloadable", watchUnloadable);
+    safely("watchTabSleeper", watchTabSleeper);
     safely("watchPageFullscreen", watchPageFullscreen);
     safely("watchSwipeArrow", watchSwipeArrow);
     safely("revertTypedTextOnLeave", () => revertTypedTextOnLeave(urlbar));

@@ -1,0 +1,80 @@
+/* Tab sleeper (28v): the amber dot on a protected tab, and unloaded tabs dimmed.
+ *
+ * Ported from Zen Tab Sleeper 1.1.3, Copyright (c) 2026 Wayfinder24.
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* Protected tabs display a small amber badge anchored to the favicon so collapsed sidebars stay centered.
+ * One of Lume's split essential tiles hides its favicon box, so its badge sits on the tile's content. */
+:root[data-lume-sleeper] .tabbrowser-tab[data-lume-sleeper-protected="true"]:not([lume-split-tile]) .tab-icon-stack,
+:root[data-lume-sleeper] .tabbrowser-tab[data-lume-sleeper-protected="true"][lume-split-tile] > .tab-stack > .tab-content {
+  position: relative;
+  overflow: visible;
+}
+
+:root[data-lume-sleeper] .tabbrowser-tab[data-lume-sleeper-protected="true"]:not([lume-split-tile]) .tab-icon-stack::after,
+:root[data-lume-sleeper] .tabbrowser-tab[data-lume-sleeper-protected="true"][lume-split-tile] > .tab-stack > .tab-content::after {
+  content: "";
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-end: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #e5b95c;
+  box-shadow: 0 0 0 1.5px var(--zen-colors-primary, #1c1b22);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* (inside the tile, rather than over its edge) */
+:root[data-lume-sleeper] .tabbrowser-tab[data-lume-sleeper-protected="true"][lume-split-tile] > .tab-stack > .tab-content::after {
+  inset-block-end: 4px;
+  inset-inline-end: 4px;
+}
+
+/* Unloaded background tabs appear colorless and semi-transparent, lifting slightly on hover for legibility.
+ * Opacity and grayscale target icon/label children rather than .tab-content so the amber protection badge keeps
+ * its full color and opacity. !important overrides Firefox/Zen author fadeOutExplicitlyUnloadedTabs rules because
+ * Sine loads mod stylesheets as user sheets.
+ * With window sync, data-lume-sleeper-page says whether any window holds the page, which [pending]/[discarded] alone cannot. */
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) .tab-content {
+  opacity: 1 !important;
+}
+
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) :is(
+  .tab-icon-pending,
+  .tab-icon-overlay,
+  .tab-label-container
+) {
+  opacity: 0.3 !important;
+}
+
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) :is(
+  .tab-icon-pending,
+  .tab-icon-overlay
+) {
+  filter: grayscale(100%) !important;
+}
+
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):not([zen-pinned-changed="true"]:not([zen-essential]):has(.tab-reset-pin-button:hover)) .tab-icon-image {
+  opacity: 0.3 !important;
+  filter: grayscale(100%) !important;
+}
+
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):hover :is(
+  .tab-icon-pending,
+  .tab-icon-overlay,
+  .tab-label-container
+) {
+  opacity: 0.55 !important;
+}
+
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):not([zen-pinned-changed="true"]:not([zen-essential]):has(.tab-reset-pin-button:hover)):hover .tab-icon-image {
+  opacity: 0.55 !important;
+}
+
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) .tab-label {
+  opacity: 1 !important;
+}

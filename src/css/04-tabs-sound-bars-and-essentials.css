@@ -277,56 +277,6 @@
   content: url("chrome://sine/content/lume/icons/tab-blank.svg") !important;
 }
 
-/* Asleep (unloaded) tabs and essentials fade their icon and title to about
-   half; a folder does too once every tab in it is asleep. The selected tab
-   is always awake. Off by default, on in Lume's settings.
-   The fade is a filter, not opacity: Zen hides a collapsed folder's rows
-   (a folder inside it included) by setting their opacity to 0, and an
-   opacity here overrode that, leaving a nested folder showing in a
-   collapsed one. A filter fades on top of whatever Zen sets. */
-@media -moz-pref("lume.tabs.dim-asleep") {
-  :root:not(#lume-none) .tabbrowser-tab[pending]:not([selected], [visuallyselected]) {
-    & :is(.tab-icon-stack, .tab-icon-image) {
-      filter: opacity(0.55);
-      transition: filter 0.15s ease;
-    }
-
-    & .tab-label-container {
-      filter: opacity(0.6);
-      transition: filter 0.15s ease;
-    }
-  }
-
-  /* In a light space (or light mode) less: the names there are dark ink a little
-     softened already, and faded to half on the pale sidebar they all but vanished */
-  :root[lume-light]:not(#lume-none):not(#lume-none-2) {
-    & .tabbrowser-tab[pending]:not([selected], [visuallyselected]) {
-      & :is(.tab-icon-stack, .tab-icon-image) {
-        filter: opacity(0.75);
-      }
-
-      & .tab-label-container {
-        filter: opacity(0.8);
-      }
-    }
-
-    & :is(zen-folder, tab-group:not([split-view-group])):has(.tabbrowser-tab[pending]):not(:has(.tabbrowser-tab:not([pending]))) > .tab-group-label-container {
-      filter: opacity(0.8);
-    }
-  }
-
-  /* an asleep essential's tile fades with it */
-  :root:not(#lume-none) .tabbrowser-tab[zen-essential][pending]:not([selected], [visuallyselected]) > .tab-stack > .tab-background {
-    filter: opacity(0.6);
-    transition: filter 0.15s ease;
-  }
-
-  :root:not(#lume-none) :is(zen-folder, tab-group:not([split-view-group])):has(.tabbrowser-tab[pending]):not(:has(.tabbrowser-tab:not([pending]))) > .tab-group-label-container {
-    filter: opacity(0.6);
-    transition: filter 0.15s ease;
-  }
-}
-
 /* Split essentials (lume.uc.js): the tile holds both sites, each in a small
    half of its own, the half you're in lit; the split it opens is hidden
    from the tab list. */

@@ -58,7 +58,7 @@
         (window.lumeTidyModels?.handles(property) && /^[\w.:/@+-]{1,200}$/.test(value)))
     ) {
       Services.prefs.setStringPref(property, value);
-    } else if (entry.type === "string" && typeof value === "string" && value.length <= 4096) {
+    } else if (entry.type === "string" && typeof value === "string" && value.length <= (entry.input === "list" ? 65536 : 4096)) {
       Services.prefs.setStringPref(property, value);
     }
   }
@@ -71,7 +71,6 @@
     "lume.loading-bar.accent-color": ["Accent-coloured loading bar", "Uses Zen's accent colour. Off: Lume blue."],
     "lume.tabs.no-glow": ["Hide selected-tab glow", ""],
     "lume.tabs.favicon-glow": ["Site-tinted glow", "The selected tab's glow and sound bars take the site's colours."],
-    "lume.tabs.dim-asleep": ["Dim asleep tabs", "Also essentials and folders."],
     "lume.tabs.no-pin-slash": ["Hide pinned-tab slash", "In a pinned tab that's moved off its page. Its icon still takes it back."],
     "lume.glass": ["Glass edges", "Essentials, cards and Library buttons edged like macOS Tahoe's glass, lighting up where pressed. Off: Lume's fine shine."],
     "lume.glass.blur-over-video": ["Blur over video", "See-through surfaces keep blurring a video behind them. The video comes out duller, and HDR video loses its HDR."],
@@ -85,6 +84,26 @@
     "lume.tabs.sound-bars": ["Sound bars", "On playing tabs. Off: Zen's speaker."],
     "lume.sound-bars.color": ["Sound bars' colour", "As the glow, the music's artwork, or plain."],
     "lume.sound-bars.always-move": ["Always animate sound bars", "Even when your system asks for less motion."],
+    "lume.features.tab-sleeper": ["Tab sleeper", "Unloads tabs you haven't used for a while, in every space. Right-click a tab for its status and more."],
+    "lume.sleeper.active-timeout": ["Timeout in this space", "Minutes a tab sits idle before it sleeps, in the space you're in. 0: never."],
+    "lume.sleeper.background-enabled": ["Sleep tabs in other spaces", "The spaces you're not in."],
+    "lume.sleeper.background-timeout": ["Timeout in other spaces", "Minutes. 0: never."],
+    "lume.sleeper.sweep-interval": ["Check for idle tabs every", "Seconds."],
+    "lume.sleeper.minimum-loaded": ["Keep at least", "Loaded regular tabs, across all spaces."],
+    "lume.sleeper.max-loaded": ["Keep at most", "Loaded regular tabs. Over this, the longest idle sleep early. 0: no limit."],
+    "lume.sleeper.protect-essentials": ["Keep essentials loaded", ""],
+    "lume.sleeper.protect-pinned": ["Keep pinned tabs loaded", "Tabs in folders are pinned too."],
+    "lume.sleeper.protect-multiselected": ["Keep split views loaded", "And tabs you've selected together."],
+    "lume.sleeper.protect-media": ["Keep media and calls loaded", "Sound, picture-in-picture, screen or camera sharing and WebRTC."],
+    "lume.sleeper.protect-devtools": ["Keep tabs with DevTools open", ""],
+    "lume.sleeper.protect-synced": ["Keep synced tabs loaded", "With several windows open. Only for Zen builds with bug #17633."],
+    "lume.sleeper.ignore-private": ["Leave private windows alone", ""],
+    "lume.sleeper.persist-protection": ["Remember protected tabs", "Across restarts."],
+    "lume.sleeper.whitelist": ["Never sleep these sites", "Domains, separated by commas or new lines. *.notion.so covers its subdomains."],
+    "lume.sleeper.respect-zen-excluded": ["Also use Zen's excluded list", "zen.tab-unloader.excluded-urls, matched by site."],
+    "lume.sleeper.dim-unloaded": ["Dim unloaded tabs", "Grey and faint until you open them."],
+    "lume.sleeper.force-discard": ["Unload tabs with open dialogs", "May lose unsaved work. Leave-page warnings are still respected."],
+    "lume.sleeper.debug": ["Sleeper log", "Writes each check's decisions to the Browser Console."],
     "lume.features.tab-numbers": ["Tab numbers", "Hold Cmd/Ctrl (or Option/Alt) to number your tabs, then type one to go to it."],
     "lume.tab-numbers.key": ["Key to hold", "Option/Alt leaves Cmd/Ctrl and a number to Zen."],
     "lume.tab-numbers.always": ["Always show tab numbers", ""],
@@ -283,12 +302,23 @@
       const link = make("button", "lume-set-nav-item", nav, label);
       link.type = "button";
       link.addEventListener("click", () => el.scrollIntoView({ behavior: "smooth", block: "start" }));
-      section = { el, group, link, rows: [] };
+      section = { el, group, link, rows: [], heads: [] };
       sections.push(section);
+      heading = null;
+    };
+    // a heading inside a section ("subsection" in preferences.json), shown with its rows
+    let heading = null;
+    const newHeading = (label) => {
+      heading = { el: make("div", "lume-set-subtitle", section.group, label), label, rows: [] };
+      section.heads.push(heading);
     };
     for (const entry of list) {
       if (entry.type === "separator") {
-        newSection(entry.label);
+        if (entry.subsection && section) {
+          newHeading(entry.label);
+        } else {
+          newSection(entry.label);
+        }
         continue;
       }
       if (!section) {
@@ -325,6 +355,33 @@
         control = make("select", "lume-set-select", row);
         setOptions(control, entry.options || []);
         control.addEventListener("change", () => writeSetting(list, entry.property, control.value));
+      } else if (entry.type === "string" && entry.input === "number") {
+        // a number kept as a string pref: only one within its range is saved
+        control = make("input", "lume-set-field lume-set-number", row);
+        control.type = "number";
+        control.min = entry.min;
+        control.max = entry.max;
+        control.step = "any";
+        control.addEventListener("change", () => {
+          const number = control.value.trim() === "" ? NaN : Number(control.value);
+          if (number >= entry.min && number <= entry.max) {
+            writeSetting(list, entry.property, String(number));
+          } else {
+            control.value = values[entry.property];
+          }
+        });
+      } else if (entry.type === "string" && entry.input === "list") {
+        // a list, typed with commas or one to a line, saved comma-separated
+        row.classList.add("wide");
+        control = make("textarea", "lume-set-field", row);
+        control.rows = 3;
+        control.placeholder = entry.placeholder || "";
+        control.spellcheck = false;
+        control.addEventListener("change", () => {
+          const items = control.value.split(/[,\n]+/).map((item) => item.trim()).filter(Boolean);
+          control.value = items.join(", ");
+          writeSetting(list, entry.property, control.value);
+        });
       } else if (entry.type === "string") {
         control = make("input", "lume-set-field", row);
         // (an API key is a secret: not shown as it's typed or read off the screen)
@@ -343,10 +400,11 @@
       control.setAttribute("aria-label", name);
       // (found by its short name and detail, and by its full label too)
       // (and the new ones by "new")
-      const words = `${name} ${detail} ${entry.label} ${entry.description || ""} ${section.el.firstChild.textContent}${isNew ? " new" : ""}`.toLowerCase();
+      const words = `${name} ${detail} ${entry.label} ${entry.description || ""} ${section.el.firstChild.textContent} ${heading?.label || ""}${isNew ? " new" : ""}`.toLowerCase();
       const one = { entry, row, control, words };
       rows.push(one);
       section.rows.push(one);
+      heading?.rows.push(one);
     }
     make("div", "lume-set-none", listEl, "No settings match");
 
@@ -361,6 +419,9 @@
         one.row.classList.toggle("off", !!query && !allowed);
       }
       for (const part of sections) {
+        for (const group of part.heads) {
+          group.el.hidden = !group.rows.some((one) => !one.row.hidden);
+        }
         const visible = part.rows.some((one) => !one.row.hidden);
         part.el.hidden = !visible;
         part.link.hidden = !visible;

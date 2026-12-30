@@ -30,12 +30,6 @@
   },
   {
     "type": "checkbox",
-    "label": "Dim asleep tabs, essentials and folders",
-    "property": "lume.tabs.dim-asleep",
-    "defaultValue": false
-  },
-  {
-    "type": "checkbox",
     "label": "Hide the slash in a pinned tab that's moved off its page (its icon still takes it back)",
     "property": "lume.tabs.no-pin-slash",
     "since": "2.112.4",
@@ -311,6 +305,368 @@
     "label": "Lume's split essentials: a two-site split added to the essentials gets Lume's tile (off: Zen's own split essential)",
     "property": "lume.essentials.split",
     "defaultValue": true
+  },
+  {
+    "type": "separator",
+    "label": "Tab sleeper",
+    "id": "lume-section-sleeper"
+  },
+  {
+    "type": "checkbox",
+    "label": "Tab sleeper: unload tabs left idle, in every space",
+    "property": "lume.features.tab-sleeper",
+    "defaultValue": true
+  },
+  {
+    "type": "separator",
+    "label": "Timers and limits",
+    "id": "lume-sleeper-timers",
+    "subsection": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "string",
+    "label": "Active workspace idle timeout (minutes, 0 = disabled)",
+    "property": "lume.sleeper.active-timeout",
+    "defaultValue": "30",
+    "placeholder": "30",
+    "input": "number",
+    "min": 0,
+    "max": 525600,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Unload tabs in background workspaces",
+    "property": "lume.sleeper.background-enabled",
+    "defaultValue": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "string",
+    "label": "Background workspace idle timeout (minutes, 0 = disabled)",
+    "property": "lume.sleeper.background-timeout",
+    "defaultValue": "10",
+    "placeholder": "10",
+    "input": "number",
+    "min": 0,
+    "max": 525600,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      },
+      {
+        "if": {
+          "property": "lume.sleeper.background-enabled",
+          "value": true
+        }
+      }
+    ],
+    "operator": "AND"
+  },
+  {
+    "type": "string",
+    "label": "Sweep interval (seconds, min 1)",
+    "property": "lume.sleeper.sweep-interval",
+    "defaultValue": "60",
+    "placeholder": "60",
+    "input": "number",
+    "min": 1,
+    "max": 86400,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "string",
+    "label": "Minimum loaded regular tabs to keep (all workspaces)",
+    "property": "lume.sleeper.minimum-loaded",
+    "defaultValue": "5",
+    "placeholder": "5",
+    "input": "number",
+    "min": 0,
+    "max": 100000,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "string",
+    "label": "Maximum loaded regular tabs before trimming oldest (0 = unlimited)",
+    "property": "lume.sleeper.max-loaded",
+    "defaultValue": "0",
+    "placeholder": "0",
+    "input": "number",
+    "min": 0,
+    "max": 100000,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "separator",
+    "label": "Protections",
+    "id": "lume-sleeper-protections",
+    "subsection": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Protect Essentials",
+    "property": "lume.sleeper.protect-essentials",
+    "defaultValue": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Protect pinned tabs",
+    "property": "lume.sleeper.protect-pinned",
+    "defaultValue": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Protect split-view and multi-selected tabs",
+    "property": "lume.sleeper.protect-multiselected",
+    "defaultValue": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Protect audible, picture-in-picture, sharing, and WebRTC tabs",
+    "property": "lume.sleeper.protect-media",
+    "defaultValue": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Protect tabs with DevTools open",
+    "property": "lume.sleeper.protect-devtools",
+    "defaultValue": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Protect tabs synced across multiple windows (workaround for Zen #17633)",
+    "property": "lume.sleeper.protect-synced",
+    "defaultValue": false,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Do not auto-unload tabs in Private Browsing windows",
+    "property": "lume.sleeper.ignore-private",
+    "defaultValue": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Remember per-tab protection across browser restarts",
+    "property": "lume.sleeper.persist-protection",
+    "defaultValue": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "separator",
+    "label": "Exceptions and appearance",
+    "id": "lume-sleeper-exceptions",
+    "subsection": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "string",
+    "label": "Domain whitelist (comma-separated, e.g. github.com, *.notion.so)",
+    "property": "lume.sleeper.whitelist",
+    "defaultValue": "",
+    "placeholder": "github.com, *.notion.so",
+    "input": "list",
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Also respect Zen's legacy zen.tab-unloader.excluded-urls list",
+    "property": "lume.sleeper.respect-zen-excluded",
+    "defaultValue": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Dim and desaturate unloaded tabs",
+    "property": "lume.sleeper.dim-unloaded",
+    "defaultValue": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "separator",
+    "label": "Advanced",
+    "id": "lume-sleeper-advanced",
+    "subsection": true,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Force discard tabs with open dialogs (may lose unsaved work)",
+    "property": "lume.sleeper.force-discard",
+    "defaultValue": false,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Log sweep decisions to the Browser Console",
+    "property": "lume.sleeper.debug",
+    "defaultValue": false,
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.features.tab-sleeper",
+          "value": true
+        }
+      }
+    ]
   },
   {
     "type": "separator",

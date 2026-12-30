@@ -25,7 +25,7 @@
     display: none !important;
   }
 
-  & :is(button, input, select) {
+  & :is(button, input, select, textarea) {
     font: inherit;
     color: inherit;
   }
@@ -226,6 +226,14 @@
     color: var(--lume-set-dim);
   }
 
+  /* a heading inside a section (Tab sleeper's groups) */
+  & .lume-set-subtitle {
+    padding: 12px 12px 3px;
+    font-size: 0.88em;
+    font-weight: 600;
+    color: var(--lume-set-dim);
+  }
+
   /* each setting a tab row: its hover, its corners */
   & .lume-set-row {
     display: flex;
@@ -354,6 +362,29 @@
     &::placeholder {
       color: var(--lume-set-dim);
     }
+  }
+
+  /* a number: a short field, without the arrows */
+  & .lume-set-field.lume-set-number {
+    width: 88px;
+    appearance: textfield !important;
+    text-align: end;
+  }
+
+  /* a list of sites: the field the row's full width, under its name */
+  & .lume-set-row.wide {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  & textarea.lume-set-field {
+    width: 100%;
+    height: auto;
+    min-height: 64px !important;
+    padding: 7px 10px !important;
+    line-height: 1.4;
+    resize: vertical;
   }
 
   & .lume-set-none {
