@@ -4,6 +4,14 @@ Every release of Lume, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] — 2026-12-30
+
+### Added
+
+- The welcome tour's what's new shows the tab sleeper: a protected tab with its
+  amber dot, the idle ones dimmed. The update tour runs for 3.0.1, so it shows
+  once to anyone who saw the last one.
+
 ## [3.0.0] — 2026-12-30
 
 ### Added
@@ -12,10 +20,6 @@ Every release of Lume, newest first. The format follows
   the protections, whitelist and right-click menu of Zen Tab Sleeper 1.1.3. It
   has its own section in Lume Settings. Turn off the separate Zen Tab Sleeper
   mod if you have it: its settings and protected tabs don't carry over.
-
-- The welcome tour's what's new shows the tab sleeper: a protected tab with its
-  amber dot, the idle ones dimmed. The update tour runs for 3.0.0, so it shows
-  once to anyone who saw the last one.
 
 ### Changed
 
