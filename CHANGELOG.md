@@ -4,6 +4,25 @@ Every release of Lume, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] — 2026-12-30
+
+### Added
+
+- The tab sleeper, built in: tabs left idle are unloaded, in every space, with
+  the protections, whitelist and right-click menu of Zen Tab Sleeper 1.1.3. It
+  has its own section in Lume Settings. Turn off the separate Zen Tab Sleeper
+  mod if you have it: its settings and protected tabs don't carry over.
+
+### Changed
+
+- Unloaded tabs are grey and faint by default ("Dim unloaded tabs").
+- "Unload Other Tabs" in the address bar also keeps loaded the sites and tabs
+  the sleeper has been told to keep, and the tabs of split essentials.
+
+### Removed
+
+- "Dim asleep tabs". Folder names no longer fade when all their tabs are asleep.
+
 ## [2.124.4] — 2026-12-30
 
 ### Fixed
