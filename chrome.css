@@ -1953,56 +1953,6 @@
   content: url("chrome://sine/content/lume/icons/tab-blank.svg") !important;
 }
 
-/* Asleep (unloaded) tabs and essentials fade their icon and title to about
-   half; a folder does too once every tab in it is asleep. The selected tab
-   is always awake. Off by default, on in Lume's settings.
-   The fade is a filter, not opacity: Zen hides a collapsed folder's rows
-   (a folder inside it included) by setting their opacity to 0, and an
-   opacity here overrode that, leaving a nested folder showing in a
-   collapsed one. A filter fades on top of whatever Zen sets. */
-@media -moz-pref("lume.tabs.dim-asleep") {
-  :root:not(#lume-none) .tabbrowser-tab[pending]:not([selected], [visuallyselected]) {
-    & :is(.tab-icon-stack, .tab-icon-image) {
-      filter: opacity(0.55);
-      transition: filter 0.15s ease;
-    }
-
-    & .tab-label-container {
-      filter: opacity(0.6);
-      transition: filter 0.15s ease;
-    }
-  }
-
-  /* In a light space (or light mode) less: the names there are dark ink a little
-     softened already, and faded to half on the pale sidebar they all but vanished */
-  :root[lume-light]:not(#lume-none):not(#lume-none-2) {
-    & .tabbrowser-tab[pending]:not([selected], [visuallyselected]) {
-      & :is(.tab-icon-stack, .tab-icon-image) {
-        filter: opacity(0.75);
-      }
-
-      & .tab-label-container {
-        filter: opacity(0.8);
-      }
-    }
-
-    & :is(zen-folder, tab-group:not([split-view-group])):has(.tabbrowser-tab[pending]):not(:has(.tabbrowser-tab:not([pending]))) > .tab-group-label-container {
-      filter: opacity(0.8);
-    }
-  }
-
-  /* an asleep essential's tile fades with it */
-  :root:not(#lume-none) .tabbrowser-tab[zen-essential][pending]:not([selected], [visuallyselected]) > .tab-stack > .tab-background {
-    filter: opacity(0.6);
-    transition: filter 0.15s ease;
-  }
-
-  :root:not(#lume-none) :is(zen-folder, tab-group:not([split-view-group])):has(.tabbrowser-tab[pending]):not(:has(.tabbrowser-tab:not([pending]))) > .tab-group-label-container {
-    filter: opacity(0.6);
-    transition: filter 0.15s ease;
-  }
-}
-
 /* Split essentials (lume.uc.js): the tile holds both sites, each in a small
    half of its own, the half you're in lit; the split it opens is hidden
    from the tab list. */
@@ -11048,7 +10998,7 @@ zen-workspace-creation {
     display: none !important;
   }
 
-  & :is(button, input, select) {
+  & :is(button, input, select, textarea) {
     font: inherit;
     color: inherit;
   }
@@ -11249,6 +11199,14 @@ zen-workspace-creation {
     color: var(--lume-set-dim);
   }
 
+  /* a heading inside a section (Tab sleeper's groups) */
+  & .lume-set-subtitle {
+    padding: 12px 12px 3px;
+    font-size: 0.88em;
+    font-weight: 600;
+    color: var(--lume-set-dim);
+  }
+
   /* each setting a tab row: its hover, its corners */
   & .lume-set-row {
     display: flex;
@@ -11377,6 +11335,29 @@ zen-workspace-creation {
     &::placeholder {
       color: var(--lume-set-dim);
     }
+  }
+
+  /* a number: a short field, without the arrows */
+  & .lume-set-field.lume-set-number {
+    width: 88px;
+    appearance: textfield !important;
+    text-align: end;
+  }
+
+  /* a list of sites: the field the row's full width, under its name */
+  & .lume-set-row.wide {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  & textarea.lume-set-field {
+    width: 100%;
+    height: auto;
+    min-height: 64px !important;
+    padding: 7px 10px !important;
+    line-height: 1.4;
+    resize: vertical;
   }
 
   & .lume-set-none {
@@ -11591,4 +11572,84 @@ zen-workspace-creation {
       }
     }
   }
+}
+/* Tab sleeper (28v): the amber dot on a protected tab, and unloaded tabs dimmed.
+ *
+ * Ported from Zen Tab Sleeper 1.1.3, Copyright (c) 2026 Wayfinder24.
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* Protected tabs display a small amber badge anchored to the favicon so collapsed sidebars stay centered.
+ * One of Lume's split essential tiles hides its favicon box, so its badge sits on the tile's content. */
+:root[data-lume-sleeper] .tabbrowser-tab[data-lume-sleeper-protected="true"]:not([lume-split-tile]) .tab-icon-stack,
+:root[data-lume-sleeper] .tabbrowser-tab[data-lume-sleeper-protected="true"][lume-split-tile] > .tab-stack > .tab-content {
+  position: relative;
+  overflow: visible;
+}
+
+:root[data-lume-sleeper] .tabbrowser-tab[data-lume-sleeper-protected="true"]:not([lume-split-tile]) .tab-icon-stack::after,
+:root[data-lume-sleeper] .tabbrowser-tab[data-lume-sleeper-protected="true"][lume-split-tile] > .tab-stack > .tab-content::after {
+  content: "";
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-end: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #e5b95c;
+  box-shadow: 0 0 0 1.5px var(--zen-colors-primary, #1c1b22);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* (inside the tile, rather than over its edge) */
+:root[data-lume-sleeper] .tabbrowser-tab[data-lume-sleeper-protected="true"][lume-split-tile] > .tab-stack > .tab-content::after {
+  inset-block-end: 4px;
+  inset-inline-end: 4px;
+}
+
+/* Unloaded background tabs appear colorless and semi-transparent, lifting slightly on hover for legibility.
+ * Opacity and grayscale target icon/label children rather than .tab-content so the amber protection badge keeps
+ * its full color and opacity. !important overrides Firefox/Zen author fadeOutExplicitlyUnloadedTabs rules because
+ * Sine loads mod stylesheets as user sheets.
+ * With window sync, data-lume-sleeper-page says whether any window holds the page, which [pending]/[discarded] alone cannot. */
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) .tab-content {
+  opacity: 1 !important;
+}
+
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) :is(
+  .tab-icon-pending,
+  .tab-icon-overlay,
+  .tab-label-container
+) {
+  opacity: 0.3 !important;
+}
+
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) :is(
+  .tab-icon-pending,
+  .tab-icon-overlay
+) {
+  filter: grayscale(100%) !important;
+}
+
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):not([zen-pinned-changed="true"]:not([zen-essential]):has(.tab-reset-pin-button:hover)) .tab-icon-image {
+  opacity: 0.3 !important;
+  filter: grayscale(100%) !important;
+}
+
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):hover :is(
+  .tab-icon-pending,
+  .tab-icon-overlay,
+  .tab-label-container
+) {
+  opacity: 0.55 !important;
+}
+
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):not([zen-pinned-changed="true"]:not([zen-essential]):has(.tab-reset-pin-button:hover)):hover .tab-icon-image {
+  opacity: 0.55 !important;
+}
+
+:root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) .tab-label {
+  opacity: 1 !important;
 }

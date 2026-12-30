@@ -9,7 +9,7 @@
 
   // "Unload Other Tabs" leaves loaded the tabs in use or meant to stay:
   // essentials and pinned tabs, anything playing or sharing, splits, Glance,
-  // and tabs the Tab Sleeper mod has been told to protect
+  // and tabs or sites the tab sleeper has been told to keep (28v)
   const KEEP_LOADED = [
     "zen-essential",
     "zen-empty-tab",
@@ -25,8 +25,9 @@
     !tab.pinned &&
     !tab.undiscardable &&
     !tab.group?.hasAttribute("split-view-group") &&
+    !tab.hasAttribute("lume-split-of") &&
     !KEEP_LOADED.some((name) => tab.hasAttribute(name)) &&
-    !(tab.hasAttribute("data-zen-sleeper-protected") && tab.getAttribute("data-zen-sleeper-protected") !== "false");
+    !tabSleeper.keeps(tab);
 
   function lumeAction(label, icon, command, isAvailable = () => true) {
     return {

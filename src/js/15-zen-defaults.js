@@ -60,17 +60,6 @@
     set("lume.tabs.favicon-glow", false);
     set("lume.tabs.no-pin-slash", false);
     set("lume.swipe.dia-arrow", true);
-    // Dimming asleep tabs was on by default for a few releases and is now
-    // off: switched off once for anyone who had it from then.
-    set("lume.tabs.dim-asleep", false);
-    try {
-      if (!Services.prefs.getBoolPref("lume.tabs.dim-asleep-reset", false)) {
-        Services.prefs.clearUserPref("lume.tabs.dim-asleep");
-        Services.prefs.setBoolPref("lume.tabs.dim-asleep-reset", true);
-      }
-    } catch (err) {
-      noteError("zen defaults: dim asleep", err);
-    }
     // Zen 1.23 turned its see-through "acrylic" sidebar on for everyone, under Lume's own:
     // off once for anyone who hadn't chosen it (from the next start; zen.theme.acrylic-elements).
     try {
@@ -128,6 +117,7 @@
     set("lume.pip.dia-style", true);
     set("lume.pip.tuck", true);
     set("lume.multiview", true);
+    set("lume.features.tab-sleeper", true);
     // Dia's picture-in-picture has skip buttons and a progress line, which
     // Firefox only shows with its improved controls.
     set("media.videocontrols.picture-in-picture.improved-video-controls.enabled", true);

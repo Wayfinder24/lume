@@ -26,10 +26,10 @@ Lume unloads tabs you aren't using, across every Zen workspace, through the brow
 - **Keeps a floor.** At least 5 loaded regular tabs stay loaded across all workspaces by default. Essentials, pinned tabs, placeholders and Glance tabs don't count toward it, so they can't starve real working tabs.
 - **Zen-aware protections.** Essentials, pinned tabs, split views and multi-selected tabs, Glance, placeholders, audible, picture-in-picture, sharing and WebRTC tabs, tabs with DevTools open, and private windows are left alone — each switchable.
 - **Sleep-safe.** Idle timers shift with the clock across OS sleep or hibernation, so waking your laptop doesn't unload everything at once. A tab Zen declines to discard gets a 15-minute cooldown instead of being asked again every sweep.
-- **Per-tab protection.** Right-click a tab → **Lume → Protect Tab from Auto-Unload**. A small amber dot marks it, and it survives a restart.
+- **Per-tab protection.** Right-click a tab → **Tab Sleeper → Protect Tab from Auto-Unload**. A small amber dot marks it, and it survives a restart.
 - **Whitelist.** Domains that never sleep: `github.com, *.notion.so`. Zen's legacy `zen.tab-unloader.excluded-urls` list is respected too.
 - **Dimmed while asleep.** Unloaded tabs go grey and faint so they read as asleep at a glance.
-- **Right-click controls.** The tab menu also carries a live status line, one-click whitelisting, a pause for this session, and **Sweep now**.
+- **Right-click controls.** The same **Tab Sleeper** menu carries a live status line, one-click whitelisting, a pause for this session, **Sweep Idle Tabs Now** and **Unload Other Tabs in Space**.
 
 <details>
 <summary>How it works</summary>
@@ -55,6 +55,7 @@ Open **Lume Settings** from the **⋯** menu, or find them under Lume in Sine. A
 
 | Setting | Default |
 | --- | --- |
+| Tab sleeper (the whole feature) | On |
 | **Timers & limits** | — |
 | Active workspace idle timeout (minutes, 0 = disabled) | 30 |
 | Unload tabs in background workspaces | On |
@@ -97,6 +98,6 @@ Lume follows your system's reduced motion setting. To let Zen animate anyway, ad
 
 Lume is built on [Zia](https://github.com/z1n-k/zia) by z1n-k (MIT) — the look, the settings page, and most of what you see. The tab sleeper came from [zen-tab-sleeper](https://github.com/Wayfinder24/zen-tab-sleeper) by Wayfinder24.
 
-Lume is MIT-licensed. See [LICENSE](LICENSE).
+Lume is MIT-licensed. See [LICENSE](LICENSE). The tab sleeper's own files (`src/js/28v`, `28w` and `src/css/33`) are [MPL-2.0](https://mozilla.org/MPL/2.0/), as they were in zen-tab-sleeper.
 
 > **AI disclosure:** AI was used to assist in creating this mod, including its code, tests, and documentation.
