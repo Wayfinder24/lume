@@ -9,7 +9,7 @@ Every release of Lume, newest first. The format follows
 ### Added
 
 - The welcome tour's what's new shows the tab sleeper: a protected tab with its
-  amber dot, the idle ones dimmed. The update tour runs for 3.0.1, so it shows
+  amber dot, the idle ones dimmed. The update tour runs for 3.0.0, so it shows
   once to anyone who saw the last one.
 
 ## [3.0.0] — 2026-12-30

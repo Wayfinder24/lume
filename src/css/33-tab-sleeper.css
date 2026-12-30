@@ -78,3 +78,28 @@
 :root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) .tab-label {
   opacity: 1 !important;
 }
+
+/* In light spaces, tab labels are already softened dark ink, so keep unloaded tabs readable. */
+:root[lume-light][data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) :is(
+  .tab-icon-pending,
+  .tab-icon-overlay,
+  .tab-label-container
+) {
+  opacity: 0.48 !important;
+}
+
+:root[lume-light][data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):not([zen-pinned-changed="true"]:not([zen-essential]):has(.tab-reset-pin-button:hover)) .tab-icon-image {
+  opacity: 0.48 !important;
+}
+
+:root[lume-light][data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):hover :is(
+  .tab-icon-pending,
+  .tab-icon-overlay,
+  .tab-label-container
+) {
+  opacity: 0.72 !important;
+}
+
+:root[lume-light][data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):not([zen-pinned-changed="true"]:not([zen-essential]):has(.tab-reset-pin-button:hover)):hover .tab-icon-image {
+  opacity: 0.72 !important;
+}

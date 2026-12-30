@@ -1,7 +1,7 @@
   // The welcome tour (welcome/index.html): once on a first install, and once after
   // a release that bumps WELCOME_VERSION ("release + welcome card"), over a dimmed
   // window. Closed, it stays closed; settings can switch it off or show it again.
-  const WELCOME_VERSION = "3.0.1";
+  const WELCOME_VERSION = "3.0.0";
   const WELCOME_SEEN_PREF = "lume.welcome.seen";
   const WELCOME_UPDATES_PREF = "lume.welcome.show";
   const WELCOME_AGAIN_PREF = "lume.welcome.again";
@@ -100,9 +100,27 @@
     requestAnimationFrame(() => overlay.setAttribute("shown", ""));
   }
 
+  function versionAtLeast(a, b) {
+    if (!a) {
+      return false;
+    }
+    const pa = String(a).split(".").map(Number);
+    const pb = String(b).split(".").map(Number);
+    if (pa.some(Number.isNaN) || pb.some(Number.isNaN)) {
+      return false;
+    }
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const diff = (pa[i] || 0) - (pb[i] || 0);
+      if (diff !== 0) {
+        return diff > 0;
+      }
+    }
+    return true;
+  }
+
   function watchWelcome() {
     const seen = Services.prefs.getStringPref(WELCOME_SEEN_PREF, "");
-    if (seen !== WELCOME_VERSION) {
+    if (!versionAtLeast(seen, WELCOME_VERSION)) {
       const firstTime = !seen;
       // Marked seen straight away, so a second window opening now doesn't
       // show it too

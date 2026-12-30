@@ -118,6 +118,7 @@
     set("lume.pip.tuck", true);
     set("lume.multiview", true);
     set("lume.features.tab-sleeper", true);
+    set("lume.sleeper.background-enabled", true);
     // Dia's picture-in-picture has skip buttons and a progress line, which
     // Firefox only shows with its improved controls.
     set("media.videocontrols.picture-in-picture.improved-video-controls.enabled", true);

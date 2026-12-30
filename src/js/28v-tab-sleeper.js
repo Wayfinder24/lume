@@ -261,15 +261,19 @@
 
     // Zen's window sync gives each synced window its own copy of every tab, under
     // the same id. Only one copy holds the page at a time.
-    function otherWindows() {
+    function allBrowserWindows() {
       try {
         return Array.from(Services.wm.getEnumerator("navigator:browser")).filter(
-          win => win !== window && !win.closed && !win._zenClosingWindow
+          win => !win.closed && !win._zenClosingWindow
         );
       } catch (error) {
-        debug("Could not list other browser windows:", error);
+        debug("Could not list browser windows:", error);
         return [];
       }
+    }
+
+    function otherWindows() {
+      return allBrowserWindows().filter(win => win !== window);
     }
 
     function tabCopies(tab, windows = null) {
@@ -409,6 +413,18 @@
       return tab.hasAttribute("zen-essential") || tab.hasAttribute("lume-split-of");
     }
 
+    function splitPairOf(tile) {
+      const id = splitDataOf(tile)?.id;
+      if (!id) return {};
+      const pair = {};
+      for (const tab of allTabs()) {
+        if (!tab.closing && tab.getAttribute("lume-split-of") === id) {
+          pair[tab.getAttribute("lume-split-side") === "b" ? "b" : "a"] = tab;
+        }
+      }
+      return pair;
+    }
+
     // Zen also pins every Essential; those follow the Essentials preference.
     function isPlainPinned(tab) {
       return Boolean(tab.pinned) && !isEssential(tab);
@@ -483,8 +499,9 @@
     ) {
       if (!tab?.getAttribute) return false;
       if (tab.getAttribute(PROTECTED) === "true") return true;
-      if (tab.getAttribute("lume-split-of")) {
-        const tile = essentialFor(tab);
+      const splitId = tab.getAttribute("lume-split-of");
+      if (splitId) {
+        const tile = essentialFor(tab) ?? allTabs().find(t => splitDataOf(t)?.id === splitId);
         if (tile && isProtectedTab(tile, { mutate, windows, persistProtection })) return true;
       }
       const shouldPersist =
@@ -1586,7 +1603,7 @@
       if (!tab) return "Status: No tab selected";
       // A split essential's tile never loads a page itself: report on its tabs.
       if (tab.hasAttribute("lume-split-tile")) {
-        const pair = pairOf(splitDataOf(tab)?.id);
+        const pair = splitPairOf(tab);
         const half = pair.a ?? pair.b;
         if (!half) return "Status: Already unloaded";
         return getTabStatusLabel(half, windows);
@@ -1861,9 +1878,24 @@
     // For Lume's "Unload Other Tabs" (28p): tabs protected here stay loaded, and
     // so do whitelisted sites while the sleeper is on. Asks the setting, not this
     // window's sleeper: the address bar's list of actions can outlive its window.
+    function hostnameOfTab(tab, windows = null) {
+      if (tab?.hasAttribute?.("lume-split-tile")) {
+        const data = splitDataOf(tab);
+        const pair = splitPairOf(tab);
+        const hostA = hostnameFromSpec(pair.a ? tabSpec(pair.a, windows) : data?.a?.url || "");
+        const hostB = hostnameFromSpec(pair.b ? tabSpec(pair.b, windows) : data?.b?.url || "");
+        return hostA && hostA === hostB ? hostA : null;
+      }
+      return hostnameFromSpec(tabSpec(tab, windows));
+    }
+
     function keeps(tab) {
-      if (isProtectedTab(tab, { mutate: false })) return true;
-      return Services.prefs.getBoolPref(TAB_SLEEPER_PREF, true) && Boolean(findWhitelistMatch(hostnameFor(tab)));
+      const windows = allBrowserWindows();
+      if (isProtectedTab(tab, { mutate: false, windows })) return true;
+      return (
+        Services.prefs.getBoolPref(TAB_SLEEPER_PREF, true) &&
+        Boolean(findWhitelistMatch(hostnameFromSpec(tabSpec(tab, windows))))
+      );
     }
 
     // The tab menu's whitelist item adds or removes the tab's own host.
@@ -1889,7 +1921,7 @@
       isPlaceholderOrGlance,
       otherWindows,
       statusOf: getTabStatusLabel,
-      hostnameOf: (tab, windows) => hostnameFromSpec(tabSpec(tab, windows)),
+      hostnameOf: hostnameOfTab,
       whitelistMatch: hostname => findWhitelistMatch(hostname),
       toggleWhitelist,
       debug,
