@@ -6,6 +6,7 @@
   const WIRES = {
     intro: () => `<div class="stage intro"><div class="light"></div><div class="lockup"><div class="mark">Lume</div></div></div>`,
     whatsnew: () => `<div class="stage intro whatsnew"><div class="light"></div><div class="lockup"><div class="mark">Lume</div><div class="ver">${version}</div></div></div>`,
+    sleeper: () => `<div class="stage sleeper"><div class="w-side">${rows(5, undefined, (i) => ["sel", "protected", "asleep", "", "asleep"][i]).replace(/<span class="w-key">\d<\/span>/g, "")}</div><div class="w-page"></div></div>`,
     star: () => `<div class="stage star"><div class="light"></div>
       <div class="btn2"><div class="l"><span class="si"><i class="spark" style="--a:0deg"></i><i class="spark" style="--a:45deg"></i><i class="spark" style="--a:90deg"></i><i class="spark" style="--a:135deg"></i><i class="spark" style="--a:180deg"></i><i class="spark" style="--a:225deg"></i><i class="spark" style="--a:270deg"></i><i class="spark" style="--a:315deg"></i><svg viewBox="0 0 24 24" class="o"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"/></svg><svg viewBox="0 0 24 24" class="f"><path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z"/></svg></span><span class="word"><span class="a">Star</span><span class="b">Starred</span></span></div>
       <div class="n"><span class="roll"><span class="a">248</span><span class="b">249</span></span></div></div><svg class="cursor" viewBox="0 0 24 24"><path d="M5.2 3.6c-.7-.3-1.4.4-1.1 1.1l6.9 15.6c.3.8 1.5.7 1.7-.1l1.8-5.6c.1-.3.3-.5.6-.6l5.6-1.8c.8-.2.9-1.4.1-1.7z"/></svg></div>`,
@@ -77,6 +78,7 @@
   const FEATURES = {
     intro: { v: WIRES.intro, t: "Welcome to Lume", d: "Dia's look, rebuilt for Zen, plus things neither of them do: tabs you reach by number, a toolbar in each site's colours, four streams in one tab, and a player for whatever's playing." },
     whatsnew: { v: WIRES.whatsnew, t: "What's new in Lume ${version}", d: "You're up to date. Here's what changed since you last looked." },
+    sleeper: { v: WIRES.sleeper, t: "Tab sleeper", d: "Tabs you leave alone go to sleep: unloaded in every space to free memory. A kept-awake tab wears a small amber dot on its icon, and a sleeping one goes grey and faint until you come back to it. Set how long it waits, or switch it off, in Lume's settings." },
     star: { v: WIRES.star, t: "Enjoying Lume?", d: "I don't ask for tips or money. If Lume has earned a place in your browser, a star on GitHub is all I'd ask for. It helps other people find it.", gh: true },
     numbers: { v: WIRES.numbers, t: "Numbered tabs", d: "Hold <kbd>⌘</kbd> and every tab shows its number. Type it and let go. Past nine, keep typing: 1 then 2 is tab twelve." },
     undo: { v: WIRES.undo, t: "<kbd>⌘</kbd><kbd>Z</kbd> to undo a close", d: "Works on folders and splits too. They come back where they were, for ten seconds after you close them." },
@@ -101,8 +103,8 @@
   };
 
   const TOURS = {
-    install: { eyebrow: "Welcome to Lume", list: ["intro", "ultra", "liquid", "numbers", "undo", "split", "color", "glassfolder", "cards", "tabpeek", "panels", "music", "address", "multiview", "pip", "pdf", "icons", "rename", "flight", "star"] },
-    update: { eyebrow: "New in Lume", list: ["whatsnew", "ultra", "star"] },
+    install: { eyebrow: "Welcome to Lume", list: ["intro", "ultra", "liquid", "numbers", "undo", "split", "color", "glassfolder", "cards", "tabpeek", "sleeper", "panels", "music", "address", "multiview", "pip", "pdf", "icons", "rename", "flight", "star"] },
+    update: { eyebrow: "New in Lume", list: ["whatsnew", "sleeper", "ultra", "star"] },
   };
 
   // Numbered tabs and undo step through a little story, over and over

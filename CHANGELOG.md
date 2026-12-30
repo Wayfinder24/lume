@@ -13,6 +13,10 @@ Every release of Lume, newest first. The format follows
   has its own section in Lume Settings. Turn off the separate Zen Tab Sleeper
   mod if you have it: its settings and protected tabs don't carry over.
 
+- The welcome tour's what's new shows the tab sleeper: a protected tab with its
+  amber dot, the idle ones dimmed. The update tour runs for 3.0.0, so it shows
+  once to anyone who saw the last one.
+
 ### Changed
 
 - Unloaded tabs are grey and faint by default ("Dim unloaded tabs").

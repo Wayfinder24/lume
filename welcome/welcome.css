@@ -586,3 +586,23 @@ kbd > span, .w-key > span { position: static; display: block; text-box: trim-bot
   .ultra * { animation: none !important; }
 }
 
+/* tab sleeper (3.0.0): the amber dot on a protected tab, and idle tabs dimming */
+.sleeper .w-row.sel { background: rgba(255,255,255,.16); }
+.sleeper .w-row.asleep { background: rgba(255,255,255,.04); }
+.sleeper .w-row.asleep .w-ico,
+.sleeper .w-row.asleep .w-line { opacity: .3; filter: grayscale(100%); animation: slp 7s var(--ease) infinite; }
+.sleeper .w-row.asleep:nth-child(5) .w-ico,
+.sleeper .w-row.asleep:nth-child(5) .w-line { animation-delay: 1.4s; }
+.sleeper .w-row.protected .w-ico { position: relative; overflow: visible; }
+.sleeper .w-row.protected .w-ico::after {
+  content: ""; position: absolute; right: -.5cqw; bottom: -.5cqw; width: 1.2cqw; height: 1.2cqw; border-radius: 50%;
+  background: #e5b95c; box-shadow: 0 0 0 .3cqw #232326; pointer-events: none;
+}
+@keyframes slp {
+  0%, 18% { opacity: 1; filter: grayscale(0); }
+  42%, 82% { opacity: .3; filter: grayscale(100%); }
+  100% { opacity: 1; filter: grayscale(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sleeper .w-row.asleep .w-ico, .sleeper .w-row.asleep .w-line { animation: none; }
+}
