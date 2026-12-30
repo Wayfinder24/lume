@@ -1,0 +1,442 @@
+/* Lume's look for Firefox's own sidebar panels: Bookmarks, History and
+   Synced Tabs (Cmd+B, Cmd+Shift+H, or View > Sidebar). Each is a page of
+   its own inside the panel, so lume.uc.js loads this into them as they
+   open (sidebar panels, src/js/28h-sidebar-panels.js); the panel's frame
+   and header are in chrome.css (src/css/21-sidebar-panels.css). */
+
+:root {
+  color-scheme: dark !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent !important;
+  scrollbar-width: thin !important;
+
+  /* the tabs' own measurements, set by lume.uc.js as the panel opens */
+  --lume-row: var(--lume-row-h, 34px);
+  --lume-gap: var(--lume-row-gap, 4px);
+  --lume-radius: var(--lume-row-radius, 9.5px);
+  --lume-font-size: var(--lume-row-font-size, 13px);
+  --lume-font-weight: var(--lume-row-font-weight, 400);
+  --lume-inset: var(--lume-row-inset, 8px);
+  --lume-row-hover: var(--lume-row-hover-bg, rgba(255, 255, 255, 0.115));
+  --lume-row-selected: var(--lume-row-selected-bg, rgba(0, 0, 0, 0.1));
+  --lume-quiet: rgba(255, 255, 255, 0.55);
+  /* the icons, and what's brightest */
+  --lume-icon: rgb(255, 255, 255);
+  --lume-bright: rgba(255, 255, 255, 0.92);
+}
+
+/* In a light space (the window says so, lume-light): dark text, light menus and fields */
+:root[lume-light] {
+  color-scheme: light !important;
+  color: rgba(0, 0, 0, 0.88) !important;
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent !important;
+  --lume-row-hover: var(--lume-row-hover-bg, rgba(0, 0, 0, 0.06));
+  --lume-quiet: rgba(0, 0, 0, 0.5);
+  --lume-icon: rgb(0, 0, 0);
+  --lume-bright: rgba(0, 0, 0, 0.88);
+  --lume-search-focus-border: rgba(0, 0, 0, 0.14);
+}
+
+:root[lume-light] :is(#search-box, .tabsFilter) {
+  --input-text-background-color: rgba(0, 0, 0, 0.05);
+  --input-background-color: rgba(0, 0, 0, 0.05);
+  --input-text-color: rgba(0, 0, 0, 0.88);
+}
+
+:root[lume-light] :is(#search-box, .tabsFilter):is(:hover, :focus-within) {
+  --input-text-background-color: rgba(0, 0, 0, 0.07);
+  --input-background-color: rgba(0, 0, 0, 0.07);
+}
+
+body {
+  background: transparent !important;
+}
+
+/* The search field: a soft filled pill, as the address bar's, no border */
+#sidebar-search-container,
+.sidebar-search-container.selected {
+  padding: 2px var(--lume-inset) 8px !important;
+  padding-inline: var(--lume-panel-inset, var(--lume-inset)) !important;
+  gap: 6px !important;
+  align-items: center !important;
+}
+
+:is(#search-box, .tabsFilter) {
+  margin: 0 !important;
+  font-size: var(--lume-font-size) !important;
+  /* (each by its Firefox 159 name too: the --input-text- ones were renamed then) */
+  --input-text-background-color: rgba(255, 255, 255, 0.06);
+  --input-background-color: rgba(255, 255, 255, 0.06);
+  --input-text-border: 1px solid transparent;
+  --input-border: 1px solid transparent;
+  --input-text-border-radius: var(--lume-radius);
+  --input-border-radius: var(--lume-radius);
+  --input-search-border-radius: var(--lume-radius);
+  --input-text-min-height: var(--lume-row);
+  --input-min-height: var(--lume-row);
+  --input-text-color: rgba(255, 255, 255, 0.92);
+  --icon-color: var(--lume-quiet);
+  --focus-outline: none;
+}
+
+/* focused: a touch lighter (its hairline is set inside the field, by
+   lume.uc.js) */
+:is(#search-box, .tabsFilter):focus-within {
+  --input-text-background-color: rgba(255, 255, 255, 0.08);
+  --input-background-color: rgba(255, 255, 255, 0.08);
+}
+
+:is(#search-box, .tabsFilter):hover {
+  --input-text-background-color: rgba(255, 255, 255, 0.08);
+  --input-background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* History's "View" sort button: a quiet text button */
+#viewButton {
+  appearance: none !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  min-height: var(--lume-row) !important;
+  border: none !important;
+  border-radius: var(--lume-radius) !important;
+  background: transparent !important;
+  color: var(--lume-quiet) !important;
+  font-size: var(--lume-font-size) !important;
+}
+
+#viewButton:hover,
+#viewButton[open] {
+  background: var(--lume-row-hover) !important;
+  color: var(--lume-bright) !important;
+}
+
+/* Bookmarks and History: the tree's rows, as tab rows: the tabs' text,
+   and a row each as tall as a tab and the gap after it (a tree's rows
+   can't have gaps or round corners of their own) */
+.sidebar-placesTree {
+  margin: 0 !important;
+  padding-inline: var(--lume-panel-inset, var(--lume-inset)) !important;
+  font-family: var(--lume-row-font-family, inherit) !important;
+  font-size: var(--lume-font-size) !important;
+  font-weight: var(--lume-font-weight) !important;
+  background: transparent !important;
+}
+
+.sidebar-placesTree:focus-visible {
+  outline: none !important;
+}
+
+.sidebar-placesTreechildren::-moz-tree-row {
+  height: calc(var(--lume-row) + var(--lume-gap)) !important;
+  min-height: calc(var(--lume-row) + var(--lume-gap)) !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+}
+
+/* the tree's own highlights give way to Lume's, drawn behind it in a
+   tab's shape (lume.uc.js, roundTreeRows) */
+.sidebar-placesTreechildren::-moz-tree-row(hover),
+.sidebar-placesTreechildren::-moz-tree-row(selected),
+.sidebar-placesTreechildren::-moz-tree-row(selected, focus) {
+  background: transparent !important;
+}
+
+.sidebar-placesTree {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+#lume-row-pills {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* the space name's pill shape (its radius and squircle), as Lume's
+   highlights are elsewhere */
+.lume-row-pill {
+  position: fixed;
+  box-sizing: border-box;
+  border-radius: var(--lume-pill-radius, var(--lume-radius));
+  corner-shape: var(--lume-pill-corner, round);
+  pointer-events: none;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &[hover] {
+    background-color: var(--lume-row-hover);
+  }
+
+  /* the selected tab's colour, laid on twice: on a tab it's set off by
+     Lume's shine edge and glow, which a row doesn't have, and once alone
+     reads lighter than the tab does */
+  &[selected] {
+    background: linear-gradient(var(--lume-row-selected), var(--lume-row-selected)), var(--lume-row-selected);
+  }
+}
+
+/* text as the tabs': a little dim, and white on the selected row */
+.sidebar-placesTreechildren::-moz-tree-cell-text {
+  color: var(--lume-row-text, rgba(255, 255, 255, 0.8)) !important;
+  margin-inline: 0 !important;
+}
+
+/* a long title fades out before the row's end, as a tab's does, rather
+   than running to the edge in "…" (on the rows only, not the scrollbar) */
+.sidebar-placesTreechildren {
+  mask-image: linear-gradient(to left, transparent var(--lume-row-pad, 10px), #000 calc(var(--lume-row-pad, 10px) + 2em)) !important;
+}
+
+.sidebar-placesTreechildren::-moz-tree-cell-text(selected),
+.sidebar-placesTreechildren::-moz-tree-cell-text(selected, focus) {
+  color: var(--lume-row-text-selected, rgb(255, 255, 255)) !important;
+}
+
+/* no padding of Firefox's own before the icon: it sits where a tab's does */
+.sidebar-placesTreechildren::-moz-tree-cell {
+  padding: 0 !important;
+}
+
+.sidebar-placesTreechildren::-moz-tree-image {
+  margin-inline-end: var(--lume-row-icon-gap, 8px) !important;
+}
+
+.sidebar-placesTreechildren::-moz-tree-twisty,
+.sidebar-placesTreechildren::-moz-tree-twisty(selected) {
+  color: var(--lume-quiet) !important;
+  fill: currentColor !important;
+}
+
+.sidebar-placesTreechildren::-moz-tree-separator {
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  margin: 0 10px !important;
+}
+
+:root[lume-light] .sidebar-placesTreechildren::-moz-tree-separator {
+  border-top-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Synced Tabs: devices and their tabs, in rows just like tabs */
+.list {
+  padding-inline: var(--lume-panel-inset, var(--lume-inset)) !important;
+}
+
+.item-title-container {
+  box-sizing: border-box !important;
+  height: var(--lume-row) !important;
+  margin-block: calc(var(--lume-gap) / 2) !important;
+  padding-block: 0 !important;
+  padding-inline-end: var(--lume-row-pad, 10px) !important;
+  border-radius: var(--lume-pill-radius, var(--lume-radius)) !important;
+  corner-shape: var(--lume-pill-corner, round) !important;
+  font-family: var(--lume-row-font-family, inherit) !important;
+  font-size: var(--lume-font-size) !important;
+  font-weight: var(--lume-font-weight) !important;
+  color: var(--lume-row-text, rgba(255, 255, 255, 0.8)) !important;
+}
+
+.item.client > .item-title-container {
+  padding-inline-start: calc(var(--lume-row-pad, 10px) - 4px) !important;
+}
+
+.item-icon-container {
+  margin-inline: 0 var(--lume-row-icon-gap, 8px) !important;
+}
+
+.item-twisty-container {
+  margin-inline-end: 4px !important;
+}
+
+.item-title {
+  margin: 0 !important;
+  line-height: normal !important;
+  text-overflow: clip !important;
+  mask-image: linear-gradient(to left, transparent, #000 2em) !important;
+}
+
+.item:not(.selected) > .item-title-container:hover {
+  background-color: var(--lume-row-hover) !important;
+}
+
+.item.selected > .item-title-container,
+.item.selected:focus > .item-title-container {
+  background: linear-gradient(var(--lume-row-selected), var(--lume-row-selected)), var(--lume-row-selected) !important;
+  color: var(--lume-row-text-selected, rgb(255, 255, 255)) !important;
+}
+
+.item.client > .item-title-container {
+  font-weight: var(--lume-folder-weight, 500) !important;
+}
+
+.item.client .item-twisty-container,
+.item.client[clientType] > .item-title-container > .item-icon-container {
+  opacity: 0.6;
+}
+
+.item.empty .item-title-container,
+.deck .instructions {
+  color: var(--lume-quiet) !important;
+}
+
+.deck .sync-state {
+  border-top: none !important;
+}
+
+.deck .button {
+  border-radius: 8px !important;
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  color: rgb(18, 18, 18) !important;
+  font-weight: 500 !important;
+}
+
+.deck .button:hover {
+  background-color: #fff !important;
+}
+
+:root[lume-light] .deck .button {
+  background-color: rgba(0, 0, 0, 0.82) !important;
+  color: #fff !important;
+}
+
+:root[lume-light] .deck .button:hover {
+  background-color: #000 !important;
+}
+
+.text-link {
+  color: rgb(90, 185, 245) !important;
+}
+
+/* No expand arrows: a click on a folder or a day opens it, and its icon
+   shows it open, so rows start as a tab's do, the icon at the tabs' own
+   padding (nested rows still step in by level) */
+.sidebar-placesTreechildren::-moz-tree-twisty {
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  list-style-image: none !important;
+}
+
+.sidebar-placesTreechildren::-moz-tree-image(title) {
+  margin-inline-start: var(--lume-row-pad, 10px) !important;
+  padding-inline-start: 0 !important;
+}
+
+/* a folder's rows step in as far as a folder's tabs do */
+.sidebar-placesTreechildren::-moz-tree-indentation {
+  width: var(--lume-row-indent, 14px) !important;
+}
+
+/* Lume's icons, solid ones, in place of Firefox's */
+treechildren::-moz-tree-image {
+  -moz-context-properties: fill, fill-opacity !important;
+  fill: var(--lume-icon) !important;
+  fill-opacity: 0.6 !important;
+}
+
+treechildren::-moz-tree-image(title) {
+  list-style-image: url("resource://lume-tabler/filled/world.svg");
+}
+
+treechildren::-moz-tree-image(title, container) {
+  list-style-image: url("resource://lume-tabler/filled/folder.svg") !important;
+}
+
+treechildren::-moz-tree-image(title, open) {
+  list-style-image: url("resource://lume-tabler/filled/folder-open.svg") !important;
+}
+
+treechildren::-moz-tree-image(container, queryFolder_toolbar_____) {
+  list-style-image: url("resource://lume-tabler/filled/layout-navbar.svg") !important;
+}
+
+treechildren::-moz-tree-image(container, queryFolder_menu________) {
+  list-style-image: url("resource://lume-tabler/filled/list.svg") !important;
+}
+
+treechildren::-moz-tree-image(query) {
+  list-style-image: url("resource://lume-tabler/filled/folders.svg") !important;
+}
+
+treechildren::-moz-tree-image(query, OrganizerQuery_allbms_____v) {
+  list-style-image: url("resource://lume-tabler/filled/bookmark.svg") !important;
+}
+
+treechildren::-moz-tree-image(query, OrganizerQuery_downloads__v) {
+  list-style-image: url("resource://lume-tabler/filled/download.svg") !important;
+}
+
+treechildren::-moz-tree-image(title, query, tagContainer),
+treechildren::-moz-tree-image(query, OrganizerQuery_tags_______v) {
+  list-style-image: url("resource://lume-tabler/filled/tag.svg") !important;
+}
+
+treechildren::-moz-tree-image(title, query, dayContainer),
+treechildren::-moz-tree-image(query, OrganizerQuery_history____v) {
+  list-style-image: url("resource://lume-tabler/filled/clock.svg") !important;
+}
+
+treechildren::-moz-tree-image(title, query, hostContainer),
+treechildren::-moz-tree-image(title, query, folder) {
+  list-style-image: url("resource://lume-tabler/filled/folder.svg") !important;
+}
+
+treechildren::-moz-tree-image(title, query, hostContainer, open),
+treechildren::-moz-tree-image(title, query, folder, open) {
+  list-style-image: url("resource://lume-tabler/filled/folder-open.svg") !important;
+}
+
+/* Synced Tabs: devices, tabs without a favicon, and the open/closed mark */
+.item.client > .item-title-container > .item-icon-container {
+  -moz-context-properties: fill, fill-opacity;
+  fill: var(--lume-icon) !important;
+  fill-opacity: 0.6;
+  opacity: 1 !important;
+}
+
+.item.client[clientType="desktop"] > .item-title-container > .item-icon-container {
+  background-image: url("resource://lume-tabler/filled/device-desktop.svg") !important;
+}
+
+.item.client[clientType="phone"] > .item-title-container > .item-icon-container {
+  background-image: url("resource://lume-tabler/filled/device-mobile.svg") !important;
+}
+
+.item.client[clientType="tablet"] > .item-title-container > .item-icon-container {
+  background-image: url("resource://lume-tabler/filled/device-tablet.svg") !important;
+}
+
+.item.client[clientType="tv"] > .item-title-container > .item-icon-container {
+  background-image: url("resource://lume-tabler/filled/device-tv.svg") !important;
+}
+
+.item.client[clientType="vr"] > .item-title-container > .item-icon-container {
+  background-image: url("resource://lume-tabler/filled/device-vision-pro.svg") !important;
+}
+
+.item.tab > .item-title-container > .item-icon-container:not([style*="url"]) {
+  background-image: url("resource://lume-tabler/filled/world.svg") !important;
+  -moz-context-properties: fill, fill-opacity;
+  fill: var(--lume-icon) !important;
+  fill-opacity: 0.6;
+}
+
+.item.client .item-twisty-container {
+  background-image: url("resource://lume-tabler/filled/chevron-down.svg") !important;
+  background-size: 12px !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  -moz-context-properties: fill, fill-opacity;
+  fill: var(--lume-icon) !important;
+  fill-opacity: 0.5;
+  opacity: 1 !important;
+}
+
+.item.client.closed .item-twisty-container {
+  background-image: url("resource://lume-tabler/filled/chevron-right.svg") !important;
+}

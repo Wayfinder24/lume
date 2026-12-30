@@ -1,0 +1,914 @@
+/* Lume: picture-in-picture. Loaded into each picture-in-picture window by
+ * lume-pip.js. Its page only allows chrome: URLs, so the icons live in
+ * icons/pip rather than inline. */
+
+/* ------------------------------------------------------------------ */
+/* Dia's look: at rest only the video; on hover a dark tint, "Back to   */
+/* Tab" and "Close" at the top, big controls in the middle and a thin   */
+/* progress line along the bottom.                                      */
+/* ------------------------------------------------------------------ */
+
+:root[lume-dia] {
+  --lume-pip-pad: 16px;
+  --lume-pip-play: clamp(34px, 23vh, 96px);
+  --lume-pip-seek: clamp(24px, 12.5vh, 48px);
+}
+
+/* (resting over a playing video: the controls fade, and the pointer with them, lume-pip.js;
+   Firefox's own hover look kept them at 0.8) */
+:root[lume-pip-idle] #controls.playing:not([showing], [keying], [donthide]) {
+  cursor: none !important;
+
+  & .control-item {
+    opacity: 0 !important;
+  }
+}
+
+/* the dark tint */
+:root[lume-dia] #controls::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+:root[lume-dia] #controls:is(:hover, [showing], [keying]):not(:root[lume-pip-idle] .playing:not([showing], [keying]))::before {
+  opacity: 1;
+  transition-duration: 90ms;
+}
+
+/* Firefox's extras that Dia doesn't have */
+:root[lume-dia] :is(#controls-bottom-gradient, .start-controls, .end-controls) {
+  display: none !important;
+}
+
+:root[lume-dia] .control-item:not(.lume-pip-tuck-button)::after {
+  display: none !important;
+}
+
+/* everything fades in together, fully opaque */
+:root[lume-dia] .control-item {
+  transition: opacity 160ms ease, scale 200ms cubic-bezier(0.2, 0.9, 0.3, 1), background-color 120ms ease !important;
+}
+
+:root[lume-dia] #controls:is(:hover, [showing], [keying]):not(:root[lume-pip-idle] .playing:not([showing], [keying])) .control-item {
+  opacity: 1 !important;
+  transition-duration: 90ms, 200ms, 120ms !important;
+}
+
+/* Lume's own top bar: "Back to Tab", the site, and "Close" (plus the tuck
+ * button). Firefox's corner buttons are hidden; ours press them. */
+#controls .lume-pip-top {
+  position: absolute;
+  top: var(--lume-pip-pad, 10px);
+  left: var(--lume-pip-pad, 10px);
+  right: var(--lume-pip-pad, 10px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+#controls .lume-pip-top > * {
+  pointer-events: auto;
+}
+
+#controls .lume-pip-end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+#controls .lume-pip-pill {
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 27px;
+  margin: 0;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font: 500 13px/1 -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  -moz-window-dragging: no-drag;
+}
+
+#controls .lume-pip-pill:is(:hover, :focus-visible) {
+  background-color: rgba(255, 255, 255, 0.32);
+}
+
+#controls .lume-pip-pill::before {
+  content: "";
+  flex: none;
+  width: 13px;
+  height: 13px;
+  background: center / contain no-repeat;
+}
+
+#controls .lume-pip-back {
+  justify-self: start;
+}
+
+#controls .lume-pip-back::before {
+  background-image: url("chrome://sine/content/lume/icons/pip/to-tab.svg");
+}
+
+#controls .lume-pip-close::before {
+  background-image: url("chrome://sine/content/lume/icons/pip/close.svg");
+}
+
+/* Minimise: away, still playing in its tab (lume-pip.js) */
+#controls .lume-pip-minimise::before {
+  background-image: url("chrome://sine/content/lume/icons/pip/minimise.svg");
+}
+
+#controls .lume-pip-host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff;
+  font: 500 13px/27px -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  cursor: default !important;
+  pointer-events: none !important;
+}
+
+/* the site, where it would meet the buttons beside it (lume-pip.js) */
+#controls .lume-pip-host[lume-off] {
+  visibility: hidden;
+}
+
+/* small windows: drop the site and Minimise's word, then the pill labels */
+@media (max-width: 459px) {
+  #controls .lume-pip-host {
+    visibility: hidden;
+  }
+
+  #controls .lume-pip-minimise {
+    position: relative;
+    width: 27px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+
+  /* (Firefox's own tooltip bubble on controls is hidden for the pills, or
+     it showed as an empty black blob beside the word; only this one shows) */
+  :root[lume-dia] #controls .lume-pip-minimise:is(:hover, :focus-visible)::after {
+    display: block !important;
+    content: "Minimise · keeps playing";
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.75);
+    color: #fff;
+    font: 500 12px/16px -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 319px) {
+  /* (no gap either: kept beside the hidden word, it pushed the icon off
+     centre) */
+  #controls .lume-pip-pill {
+    width: 27px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+}
+
+/* Firefox's corner buttons, and the minimize button Zen adds, make way for
+ * the top bar */
+:root[lume-dia] :is(#unpip, #close, #minimize) {
+  display: none !important;
+}
+
+/* With Firefox's look, only the tuck button, top centre */
+:root:not([lume-dia]) #controls :is(.lume-pip-back, .lume-pip-minimise, .lume-pip-close, .lume-pip-host) {
+  display: none;
+}
+
+:root:not([lume-dia]) #controls .lume-pip-top {
+  top: 10px;
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  display: block;
+}
+
+/* back 15, play or pause, forward 15: big, in the middle */
+:root[lume-dia] #controls-bottom {
+  position: static !important;
+}
+
+/* Newer Zen draws Firefox's controls as a floating dark pill, centred by a
+ * shift: with Dia's look it's only a holder, so none of that. (The shift
+ * put the pill, dark, and the play button in it, in the top left corner,
+ * and kept the controls on the right showing.) */
+:root[lume-dia] #controls #controls-bottom {
+  translate: none !important;
+  transform: none !important;
+  inset: auto !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+:root[lume-dia] #controls #controls-bottom :is(.start-controls, .end-controls) {
+  display: none !important;
+}
+
+:root[lume-dia] .controls-bottom-lower {
+  display: contents !important;
+}
+
+:root[lume-dia] .center-controls {
+  position: absolute !important;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: flex !important;
+  align-items: center;
+  gap: clamp(14px, 12vh, 48px) !important;
+  margin: 0 !important;
+}
+
+:root[lume-dia] .center-controls .control-button {
+  min-width: 0 !important;
+  max-width: none !important;
+  width: var(--lume-pip-seek) !important;
+  height: var(--lume-pip-seek) !important;
+  padding: 0 !important;
+  background-color: transparent !important;
+  background-size: contain !important;
+  background-position: center !important;
+  scale: 0.92;
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.25));
+}
+
+:root[lume-dia] .center-controls .control-button:hover {
+  background-color: transparent !important;
+}
+
+:root[lume-dia] #controls:is(:hover, [showing], [keying]):not(:root[lume-pip-idle] .playing:not([showing], [keying])) .center-controls .control-button {
+  scale: 1;
+}
+
+:root[lume-dia] .center-controls .control-button:hover:active {
+  scale: 0.9 !important;
+}
+
+:root[lume-dia] #playpause {
+  width: calc(var(--lume-pip-play) * 0.86) !important;
+  height: var(--lume-pip-play) !important;
+}
+
+:root[lume-dia] #controls.playing #playpause {
+  background-image: url("chrome://sine/content/lume/icons/pip/pause.svg") !important;
+}
+
+:root[lume-dia] #controls:not(.playing) #playpause {
+  background-image: url("chrome://sine/content/lume/icons/pip/play.svg") !important;
+}
+
+:root[lume-dia] #seekBackward {
+  background-image: url("chrome://sine/content/lume/icons/pip/back15.svg") !important;
+}
+
+:root[lume-dia] #seekForward {
+  background-image: url("chrome://sine/content/lume/icons/pip/forward15.svg") !important;
+}
+
+/* Live streams: no progress line or time (lume-pip.js) */
+:root[lume-live] :is(#scrubber, .scrubber-no-drag, #timestamp) {
+  display: none !important;
+}
+
+/* a thin progress line along the bottom */
+:root[lume-dia] .controls-bottom-upper {
+  position: absolute !important;
+  left: var(--lume-pip-pad) !important;
+  right: var(--lume-pip-pad) !important;
+  bottom: 6px !important;
+  width: auto !important;
+  height: 16px !important;
+  margin: 0 !important;
+}
+
+:root[lume-dia] .scrubber-no-drag {
+  height: 16px !important;
+  margin: 0 !important;
+}
+
+:root[lume-dia] #scrubber {
+  width: 100% !important;
+  height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+:root[lume-dia] #scrubber::-moz-range-track {
+  height: 4px !important;
+  border-radius: 2px !important;
+  background-color: rgba(255, 255, 255, 0.4) !important;
+}
+
+:root[lume-dia] #scrubber::-moz-range-progress {
+  height: 4px !important;
+  border-radius: 2px !important;
+  background-color: #fff !important;
+}
+
+:root[lume-dia] #scrubber::-moz-range-thumb {
+  width: 8px !important;
+  height: 8px !important;
+  border: none !important;
+  border-radius: 50% !important;
+  background-color: #fff !important;
+  transition: scale 120ms ease;
+}
+
+:root[lume-dia] #scrubber:hover::-moz-range-thumb {
+  scale: 1.5;
+}
+
+/* Sound and time, bottom left (lume-pip.js gathers Firefox's mute button,
+ * volume line and time here): a speaker, a thin volume line like the
+ * progress line, and the time. */
+#controls .lume-pip-sound {
+  display: none;
+}
+
+:root[lume-dia] #controls .lume-pip-sound {
+  position: absolute;
+  left: 12px;
+  bottom: 26px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+:root[lume-dia] #controls .lume-pip-sound > * {
+  pointer-events: auto;
+}
+
+/* Live streams have no progress line, so sound sits down where it was
+ * (whether Lume or Firefox itself decided it's live, which hides the line) */
+:root[lume-dia][lume-live] #controls .lume-pip-sound,
+:root[lume-dia]:has(#scrubber[hidden]) #controls .lume-pip-sound {
+  bottom: 8px;
+}
+
+:root[lume-dia] #audio {
+  width: 28px !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 7px !important;
+  background-color: transparent !important;
+  background-size: 16px !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-image: url("chrome://sine/content/lume/icons/pip/volume.svg") !important;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.3));
+}
+
+:root[lume-dia] #controls.muted #audio {
+  background-image: url("chrome://sine/content/lume/icons/pip/volume-muted.svg") !important;
+}
+
+:root[lume-dia] #audio:hover {
+  background-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+:root[lume-dia] #audio-scrubber {
+  display: block !important;
+  width: 64px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background-color: transparent !important;
+}
+
+:root[lume-dia] #audio-scrubber::-moz-range-track {
+  height: 4px !important;
+  border-radius: 2px !important;
+  background-color: rgba(255, 255, 255, 0.4) !important;
+}
+
+:root[lume-dia] #audio-scrubber::-moz-range-progress {
+  height: 4px !important;
+  border-radius: 2px !important;
+  background-color: #fff !important;
+}
+
+:root[lume-dia] #audio-scrubber::-moz-range-thumb {
+  width: 8px !important;
+  height: 8px !important;
+  border: none !important;
+  border-radius: 50% !important;
+  background-color: #fff !important;
+  transition: scale 120ms ease;
+}
+
+:root[lume-dia] #audio-scrubber:hover::-moz-range-thumb {
+  scale: 1.5;
+}
+
+:root[lume-dia] #timestamp {
+  display: block !important;
+  width: auto !important;
+  margin-left: 6px !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+  font: 500 12px/1 -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+:root[lume-dia] #timestamp[hidden],
+:root[lume-dia][lume-live] #timestamp {
+  display: none !important;
+}
+
+/* too narrow for the line and the time: just the speaker */
+@media (max-width: 279px) {
+  :root[lume-dia] :is(#audio-scrubber, #timestamp) {
+    display: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Tucking into the side of the screen                                 */
+/* ------------------------------------------------------------------ */
+
+/* "Tuck into the side": a small frosted button beside Close. Its arrow
+ * points at the nearer side, and back out again while the video peeks. */
+#controls .lume-pip-tuck-button {
+  display: none;
+}
+
+:root[lume-tuck-on] #controls .lume-pip-tuck-button {
+  display: inline-flex;
+}
+
+#controls .lume-pip-tuck-button::before {
+  background-image: url("chrome://sine/content/lume/icons/pip/tuck.svg");
+}
+
+/* the arrow points at the spot the button will use */
+#controls .lume-pip-tuck-button::before {
+  rotate: var(--lume-tuck-button-turn, 0deg);
+}
+
+/* Nowhere to tuck on this screen (other screens all round) */
+:root[lume-no-tuck] #controls .lume-pip-tuck-button {
+  display: none !important;
+}
+
+/* Subtitles: Firefox's own button, moved beside the tuck button (lume-pip.js),
+ * a square pill like it. It shows once the site's subtitles can show here,
+ * and fills in while they're on. */
+:root[lume-dia] #controls .lume-pip-end > #closed-caption {
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  width: 27px;
+  min-width: 27px;
+  max-width: none;
+  height: 27px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.22) url("chrome://sine/content/lume/icons/pip/captions.svg") center / 15px no-repeat;
+  -moz-window-dragging: no-drag;
+}
+
+:root[lume-dia][lume-cc-on] #controls .lume-pip-end > #closed-caption {
+  background-image: url("chrome://sine/content/lume/icons/pip/captions-on.svg");
+}
+
+:root[lume-dia] #controls .lume-pip-end > #closed-caption:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background-color: rgba(255, 255, 255, 0.32);
+}
+
+:root[lume-dia] #controls .lume-pip-end > #closed-caption:is(:disabled, [hidden]) {
+  display: none !important;
+}
+
+/* Its panel, frosted like the tuck picker, dropping from the top bar: a switch
+ * for the subtitles, then the text size as three segments. */
+:root[lume-dia] #controls > #settings {
+  position: fixed;
+  top: 44px;
+  right: 10px;
+  bottom: auto;
+  left: auto;
+  z-index: 40;
+  box-sizing: border-box;
+  width: 200px;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(34, 34, 38, 0.94);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 12px 30px rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font: 500 12px/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -moz-window-dragging: no-drag;
+  user-select: none;
+  transform-origin: top right;
+  animation: lume-pip-pop 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+:root[lume-dia] #controls > #settings.hide {
+  display: none;
+}
+
+:root[lume-dia] #settings :is(.arrow, .grey-line) {
+  display: none;
+}
+
+/* Firefox's own box around the two, flat inside Lume's */
+:root[lume-dia] #settings .panel-controls-box {
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* The switch (a moz-toggle), drawn through its own colours and sizes */
+:root[lume-dia] #settings moz-toggle {
+  padding: 5px 4px 9px 6px;
+  --toggle-width: 30px;
+  --toggle-height: 18px;
+  --toggle-border-radius: 9px;
+  --toggle-border-width: 0px;
+  --toggle-dot-margin: 2px;
+  --toggle-dot-width: 14px;
+  --toggle-dot-height: 14px;
+  --toggle-dot-transform-x: 12px;
+  --toggle-background-color: rgba(255, 255, 255, 0.2);
+  --toggle-background-color-hover: rgba(255, 255, 255, 0.26);
+  --toggle-background-color-active: rgba(255, 255, 255, 0.26);
+  --toggle-background-color-pressed: rgba(90, 185, 245, 0.9);
+  --toggle-background-color-pressed-hover: rgb(90, 185, 245);
+  --toggle-background-color-pressed-active: rgb(90, 185, 245);
+  --toggle-dot-background-color: #fff;
+  --toggle-dot-background-color-hover: #fff;
+  --toggle-dot-background-color-active: #fff;
+  --toggle-dot-background-color-on-pressed: #fff;
+}
+
+/* The text sizes (a moz-radio-group): its label above three segments */
+:root[lume-dia] #settings .font-size-selection {
+  display: block;
+  padding-inline-start: 6px;
+  color: rgba(255, 255, 255, 0.55);
+  font: 600 11px/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  transition: opacity 0.2s ease;
+}
+
+:root[lume-dia] #settings .font-size-selection::part(inputs) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 6px 0 0 -6px;
+}
+
+/* the round button goes (lume-pip.js, it's inside the radio) and the whole
+   segment is the target */
+:root[lume-dia] #settings moz-radio {
+  height: 28px;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 12px;
+  transition: background-color 0.15s ease, scale 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
+  --input-space-offset: 0px;
+  --lume-pip-dot-position: absolute;
+  --lume-pip-dot-opacity: 0;
+  --lume-pip-dot-events: none;
+  --lume-pip-focus: 2px solid rgba(90, 185, 245, 0.9);
+}
+
+:root[lume-dia] #settings moz-radio:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+:root[lume-dia] #settings moz-radio::part(label) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 28px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+/* each word at its own size, so the choice shows what it does */
+:root[lume-dia] #settings moz-radio[value="small"] {
+  font-size: 10.5px;
+}
+
+:root[lume-dia] #settings moz-radio[value="large"] {
+  font-size: 13.5px;
+}
+
+:root[lume-dia] #settings moz-radio[checked] {
+  background-color: rgba(255, 255, 255, 0.92);
+  color: #1c1c1f;
+}
+
+/* The picker: a map of the screen with its five spots */
+.lume-pip-picker {
+  display: none;
+}
+
+:root[lume-picking] .lume-pip-picker {
+  position: fixed;
+  top: 44px;
+  right: 10px;
+  z-index: 40;
+  display: block;
+  width: 168px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(34, 34, 38, 0.94);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 12px 30px rgba(0, 0, 0, 0.5);
+  color: rgba(255, 255, 255, 0.75);
+  font: 500 11.5px/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -moz-window-dragging: no-drag;
+  animation: lume-pip-pop 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+@keyframes lume-pip-pop {
+  from { opacity: 0; scale: 0.94; }
+}
+
+.lume-pip-picker-title {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.lume-pip-picker-map {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 26px);
+  gap: 6px;
+  padding: 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+/* left and right either side of the screen, then the bottom row */
+.lume-pip-spot[data-spot="right"] {
+  grid-column: 3;
+}
+
+.lume-pip-spot {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: background-color 0.15s ease, scale 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.lume-pip-spot::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: url("chrome://sine/content/lume/icons/pip/chevron.svg") center / contain no-repeat;
+  rotate: var(--lume-spot-turn);
+}
+
+.lume-pip-spot:hover:not(:disabled) {
+  background-color: rgba(90, 185, 245, 0.45);
+  scale: 1.08;
+}
+
+.lume-pip-spot[lume-default] {
+  background-color: rgba(90, 185, 245, 0.7);
+}
+
+.lume-pip-spot:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.lume-pip-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+#controls .lume-pip-tuck-button {
+  position: relative;
+  width: 27px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* its label, shown on hover like Firefox's own */
+#controls .lume-pip-tuck-button:is(:hover, :focus-visible)::after {
+  content: attr(tooltip);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font: 500 12px/16px -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Tucked: only a strip of the window shows (a side or the bottom), or a
+ * small square (a bottom corner), frosted, with an arrow pointing back out. Hovering nudges the
+ * window out 12px (lume-pip.js); clicking brings it back. The strip covers
+ * the nudged view too (24px + 12px, or 44px + 12px in a corner), so no video
+ * ever shows beside it. */
+.lume-pip-sliver {
+  display: none;
+}
+
+/* Pulled all the way out and still held: the strip is gone, but stays as
+ * an invisible cover over the window so the drag carries on (lume-pip.js) */
+:root[lume-dragging="free"] .lume-pip-sliver {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: block;
+  opacity: 0;
+  -moz-window-dragging: no-drag;
+}
+
+:root[lume-tucked] .lume-pip-sliver {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* A see-through tint of the space's colour (set by lume.uc.js) over the
+   * blurred video (below), fading along when you switch spaces. */
+  background-color: color-mix(in srgb, var(--lume-space-tint, rgb(24, 24, 27)) 30%, rgba(24, 24, 27, 0.5));
+  transition: background-color 400ms ease;
+  cursor: pointer;
+  -moz-window-dragging: no-drag;
+}
+
+/* Sides: the window's opposite edge shows */
+:root:is([lume-tucked="left"], [lume-tucked="right"]) .lume-pip-sliver {
+  top: 0;
+  bottom: 0;
+  width: 36px;
+}
+
+:root[lume-tucked="bottom"] .lume-pip-sliver {
+  left: 0;
+  right: 0;
+  height: 36px;
+}
+
+:root[lume-tucked="right"] .lume-pip-sliver {
+  left: 0;
+  justify-content: flex-start;
+  padding-left: 5px;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.12);
+}
+
+:root[lume-tucked="left"] .lume-pip-sliver {
+  right: 0;
+  justify-content: flex-end;
+  padding-right: 5px;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.12);
+}
+
+:root[lume-tucked="bottom"] .lume-pip-sliver {
+  top: 0;
+  align-items: flex-start;
+  padding-top: 5px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Corners: the window's opposite corner shows, rounded on the inside */
+:root[lume-tucked*="-"] .lume-pip-sliver {
+  width: 56px;
+  height: 56px;
+}
+
+:root[lume-tucked="bottom-right"] .lume-pip-sliver {
+  left: 0;
+  top: 0;
+  border-bottom-right-radius: 16px;
+  box-shadow: inset -1px -1px 0 rgba(255, 255, 255, 0.12);
+}
+
+:root[lume-tucked="bottom-left"] .lume-pip-sliver {
+  right: 0;
+  top: 0;
+  border-bottom-left-radius: 16px;
+  box-shadow: inset 1px -1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.lume-pip-sliver::after {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: url("chrome://sine/content/lume/icons/pip/chevron.svg") center / contain no-repeat;
+  opacity: 0.7;
+  rotate: var(--lume-tuck-turn, 0deg);
+  transition: rotate 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+/* Tucked, the video itself is blurred (a backdrop blur can't see the video,
+ * but a filter on it works, as in Firefox's own see-through mode), so the
+ * strip reads as frosted glass. It clears as the video comes back out. */
+.player-holder {
+  transition: filter 280ms ease;
+}
+
+:root[lume-tucked]:not([lume-emerging]) .player-holder {
+  filter: blur(16px) brightness(0.85);
+}
+
+/* Coming back out: the strip fades as the window slides in */
+:root[lume-emerging] .lume-pip-sliver {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms ease;
+}
+
+/* Dragged up or down along the side, or out */
+:root[lume-dragging] .lume-pip-sliver {
+  cursor: grabbing;
+}
+
+/* Thrown at a side, or pulled back out by hand: the video frosts over in
+ * step with how far past the side it is (--lume-veil, 0 to 1, from
+ * lume-pip.js), fully frosted where it would tuck. Pulling out, the strip
+ * fades the same way but still takes the drag. */
+:root:is([lume-leaving], [lume-dragging="out"]):not([lume-emerging]) .player-holder {
+  filter: blur(calc(var(--lume-veil, 0) * 16px)) brightness(calc(1 - var(--lume-veil, 0) * 0.15));
+  transition: filter 80ms linear;
+}
+
+:root[lume-dragging="out"] .lume-pip-sliver {
+  opacity: var(--lume-veil, 0);
+  transition: opacity 80ms linear;
+}
+
+:root[lume-tucked] #controls {
+  visibility: hidden;
+}
+
+/* Peeking (lume.pip.tuck-peek): the whole video out, clear, with its controls; the strip
+ * goes until it tucks again */
+:root[lume-tucked][lume-peeking]:not([lume-emerging]) .player-holder {
+  filter: none;
+}
+
+:root[lume-peeking] .lume-pip-sliver {
+  opacity: 0;
+  pointer-events: none;
+}
+
+:root[lume-peeking] #controls {
+  visibility: visible;
+}

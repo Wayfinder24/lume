@@ -1,0 +1,57 @@
+/* The screenshot buttons (Save visible, Save full page) that show top right as
+   a screenshot starts, as Lume's card: its colour, squircle, edge and lift,
+   light in a light space; the buttons as Lume's tiles (lume.uc.js puts their
+   look in, out of reach of these styles). The dimmed page and its region
+   picking are drawn in the page, out of reach of any theme. Inside the page's
+   top rather than over the toolbar, where Firefox puts it: Lume's rounded page
+   cut its top off there (#445). */
+:root:not(#lume-none) screenshots-buttons {
+  top: 10px !important;
+  padding: 6px !important;
+  /* see-through, the page blurred behind it, as the address pop-up can be (#516) */
+  background-color: color-mix(in srgb, var(--lume-shot-card, var(--lume-tab-card-bg)) 78%, transparent) !important;
+  backdrop-filter: blur(24px) saturate(1.6) !important;
+  color: rgb(255, 255, 255) !important;
+  color-scheme: dark;
+  border-radius: calc(var(--lume-tab-card-radius) * var(--lume-squircle-grow)) !important;
+  corner-shape: var(--lume-squircle) !important;
+  box-shadow: var(--lume-glass-edge-lit), var(--lume-glass-pop-lift) !important;
+}
+
+/* (solid while the page shows a video, as the compact sidebar, 16-compact-mode) */
+:root[lume-video]:not(#lume-none) screenshots-buttons {
+  background-color: var(--lume-shot-card, var(--lume-tab-card-bg)) !important;
+  backdrop-filter: none !important;
+}
+
+/* (the page under them as a layer Firefox composites itself, so the blur sees it, while
+   they're up: as the address pop-up's, 18-light-pop-up-and-late-overrides; not over a
+   video, as the compact sidebar, 16-compact-mode) */
+:root:not(#lume-none):not([lume-video]) #tabbrowser-tabpanels .browserSidebarContainer:has(screenshots-buttons):not(:has([hidden] screenshots-buttons)) {
+  will-change: transform !important;
+  backface-visibility: hidden !important;
+}
+
+:root[lume-light]:not(#lume-none) screenshots-buttons {
+  color: rgb(28, 28, 32) !important;
+  color-scheme: light;
+}
+
+/* ...in the toolbar's colour and ink, as the toolbar is (Zen's own colour with
+   "Toolbar in the site's colour" off: Lume's card, above) */
+:root:not([lume-theme-toolbar]):not(#lume-none) screenshots-buttons {
+  --lume-shot-card: var(--lume-site-bg, var(--lume-tab-card-bg));
+}
+
+:root[lume-site-light="true"]:not([lume-theme-toolbar]):not(#lume-none) screenshots-buttons {
+  color: var(--lume-light-ink, rgb(28, 28, 32)) !important;
+  color-scheme: light;
+}
+
+:root:is([lume-site-dark="true"], [lume-site-mid="true"]):not([lume-theme-toolbar]):not(#lume-none) screenshots-buttons {
+  color: rgb(255, 255, 255) !important;
+  color-scheme: dark;
+}
+
+/* (the preview of a shot is a page of its own, which these styles don't reach:
+   lume-screenshots.css, put in by lume.uc.js) */

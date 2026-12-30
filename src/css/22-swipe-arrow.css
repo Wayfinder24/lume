@@ -1,0 +1,255 @@
+/* Dia's swipe arrow and card of pages (28j-swipe-arrow.js), hiding Firefox's arrow */
+:root[lume-swipe-arrow] #historySwipeAnimationContainer svg {
+  opacity: 0 !important;
+}
+
+  #lume-swipe {
+    --p: 0;
+    --lume-swipe-in: calc(-92px + var(--p) * 112px);
+    position: absolute;
+    top: 50%;
+    left: 0;
+    z-index: 10;
+    /* sized, not scaled: scaling it left a see-through cross in it */
+    --lume-swipe-size: 70px;
+    --lume-swipe-grow: 0.25s cubic-bezier(0.34, 1.4, 0.6, 1);
+    margin-left: calc((80px - var(--lume-swipe-size)) / 2);
+    width: var(--lume-swipe-size);
+    height: var(--lume-swipe-size);
+    border-radius: calc(var(--lume-swipe-size) / 2);
+    overflow: hidden;
+    pointer-events: none;
+    translate: var(--lume-swipe-in) -50%;
+    opacity: calc(var(--p) * 1.6);
+    background: var(--lume-tab-card-bg);
+    box-shadow: var(--lume-glass-edge-lit);
+    color: rgba(255, 255, 255, 0.92);
+    --lume-swipe-morph: 0.2s cubic-bezier(0.3, 1.18, 0.5, 1);
+    transition:
+      width var(--lume-swipe-morph),
+      height var(--lume-swipe-morph),
+      border-radius var(--lume-swipe-morph),
+      margin var(--lume-swipe-grow),
+      opacity 0.12s linear;
+
+    &[will]:not([open]) {
+      --lume-swipe-size: 80px;
+      --lume-swipe-morph: var(--lume-swipe-grow);
+    }
+
+    &[side="forward"] {
+      left: auto;
+      right: 0;
+      margin-left: 0;
+      margin-right: calc((80px - var(--lume-swipe-size)) / 2);
+      --lume-swipe-in: calc(92px - var(--p) * 112px);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 0.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    --lume-swipe-inset: 9.5px;
+    --lume-swipe-gap: calc(2 * var(--lume-tab-gap));
+
+    /* squircle only once [settled]: applied mid-morph, it turned the circle into a blob */
+    &[open] {
+      --lume-swipe-size: 80px;
+      width: var(--lume-tab-card-width);
+      height: calc(var(--lume-swipe-n, 1) * var(--lume-tab-height) + (var(--lume-swipe-n, 1) - 1) * var(--lume-swipe-gap) + 2 * var(--lume-swipe-inset));
+      border-radius: var(--lume-tab-card-radius);
+      --lume-swipe-in: 20px;
+      opacity: 1;
+    }
+
+    &[open][settled],
+    &[open][settled]::after {
+      corner-shape: var(--lume-squircle) !important;
+    }
+
+    &[open][settled] {
+      border-radius: calc(var(--lume-tab-card-radius) * var(--lume-squircle-grow));
+      transition: opacity 0.12s linear;
+    }
+
+    &[side="forward"][open] {
+      --lume-swipe-in: -20px;
+    }
+
+    &[open]:not([leaving]) {
+      pointer-events: auto;
+    }
+
+    &[leaving] {
+      opacity: 0 !important;
+      transition: opacity 0.22s ease, translate 0.26s cubic-bezier(0.4, 0, 1, 1);
+      --lume-swipe-in: -92px;
+    }
+
+    &[side="forward"][leaving] {
+      --lume-swipe-in: 92px;
+    }
+
+    &[leaving][commit] {
+      --lume-swipe-in: 20px;
+      scale: 1.08;
+      filter: blur(8px);
+      transition:
+        opacity 0.2s ease,
+        scale 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+        filter 0.2s ease;
+    }
+
+    &[side="forward"][leaving][commit] {
+      --lume-swipe-in: -20px;
+    }
+  }
+
+  #lume-swipe .lume-swipe-arrow {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: var(--lume-swipe-size);
+    color: rgba(255, 255, 255, 0.6);
+    transition: color 0.18s ease, opacity 0.12s ease, filter 0.12s ease, width var(--lume-swipe-grow);
+
+    & svg {
+      width: 40px;
+      height: 40px;
+    }
+  }
+
+  #lume-swipe[side="forward"] .lume-swipe-arrow svg {
+    scale: -1 1;
+  }
+
+  #lume-swipe[will] .lume-swipe-arrow {
+    color: rgb(232, 232, 234);
+  }
+
+  #lume-swipe[open] .lume-swipe-arrow {
+    opacity: 0;
+    filter: blur(6px);
+  }
+
+  #lume-swipe .lume-swipe-pages {
+    position: absolute;
+    inset: var(--lume-swipe-inset);
+    display: flex;
+    flex-direction: column;
+    gap: var(--lume-swipe-gap);
+    opacity: 0;
+    filter: blur(6px);
+    transition: opacity 0.16s ease 0.04s, filter 0.18s ease 0.04s;
+  }
+
+  #lume-swipe[open] .lume-swipe-pages {
+    opacity: 1;
+    filter: none;
+  }
+
+  #lume-swipe .lume-swipe-page {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    height: var(--lume-tab-height);
+    padding-inline: 9px 6px;
+    border-radius: var(--lume-tab-radius);
+    font-size: var(--lume-text-size);
+    font-weight: var(--lume-tab-weight);
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.78);
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    &:is([selected], :hover) {
+      background: rgba(255, 255, 255, 0.13);
+      color: rgb(255, 255, 255);
+    }
+
+    & img {
+      flex: none;
+      width: 16px;
+      height: 16px;
+    }
+
+    /* room for descenders, which overflow clipped at line-height 1 */
+    & span {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      padding-block: 0.15em;
+    }
+  }
+
+  #lume-swipe .lume-swipe-pages:hover .lume-swipe-page[selected]:not(:hover) {
+    background: transparent;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  @media -moz-pref("lume.glass") {
+    #lume-swipe::after {
+      display: none;
+    }
+  }
+
+  #lume-swipe-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #lume-swipe,
+    #lume-swipe * {
+      transition-duration: 0.01s !important;
+    }
+  }
+
+@media -moz-pref("lume.cards.blur") {
+  :root[lume-swipe-arrow]:not([lume-video]) #lume-swipe {
+    background: color-mix(in srgb, var(--lume-tab-card-bg) 76%, transparent);
+    backdrop-filter: blur(24px) saturate(1.6);
+  }
+
+  /* (the page under it as a layer Firefox composites itself, so the blur sees it, while
+     it's there: as the cards, 07-hover-cards, not over a video) */
+  :root[lume-swipe-arrow]:not([lume-video]) #tabbrowser-tabpanels .browserSidebarContainer:has(#lume-swipe) {
+    will-change: transform !important;
+    backface-visibility: hidden !important;
+  }
+}
+
+/* In a light space the bubble and its card of pages are light, so their arrow
+   and text are dark (they stayed white on it) */
+:root[lume-light] #lume-swipe {
+  color: rgba(0, 0, 0, 0.85);
+
+  & .lume-swipe-arrow {
+    color: rgba(0, 0, 0, 0.5);
+  }
+
+  &[will] .lume-swipe-arrow {
+    color: rgb(28, 28, 30);
+  }
+
+  & .lume-swipe-page {
+    color: rgba(0, 0, 0, 0.72);
+
+    &:is([selected], :hover) {
+      background: rgba(0, 0, 0, 0.07);
+      color: rgb(0, 0, 0);
+    }
+  }
+
+  & .lume-swipe-pages:hover .lume-swipe-page[selected]:not(:hover) {
+    color: rgba(0, 0, 0, 0.72);
+  }
+}

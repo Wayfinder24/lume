@@ -1,0 +1,21 @@
+name: Build check
+
+# lume.uc.js and chrome.css are built from src/. This fails if they've been
+# edited directly, or src/ changed without rebuilding.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/build.sh --check
+      - run: |
+          for file in src/js/*.js lume.uc.js; do
+            node --check "$file" || exit 1
+          done

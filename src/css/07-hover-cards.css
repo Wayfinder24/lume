@@ -1,0 +1,545 @@
+/* the tab, folder and tip cards (tip: 28o-tooltips.js) */
+:is(#lume-tab-card, #lume-folder-card, #lume-tip-card) {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  background-color: var(--lume-tab-card-bg);
+  border-radius: calc(var(--lume-tab-card-radius) * var(--lume-squircle-grow));
+  corner-shape: var(--lume-squircle) !important;
+  /* a faint light edge: a dark one went nowhere against a dark sidebar or page */
+  box-shadow: var(--lume-glass-edge-lit);
+  color: rgb(255, 255, 255);
+  -moz-window-dragging: no-drag;
+
+  &[lume-open] {
+    animation: lume-tab-card-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+
+  &[lume-snap] {
+    animation: none;
+  }
+
+  &[lume-closing] {
+    animation: lume-tab-card-out 0.12s ease-in forwards;
+    pointer-events: none;
+  }
+}
+
+:is(#lume-tab-card, #lume-folder-card, #lume-tip-card, .lume-tab-card-shot, .lume-tab-card-sub, #lume-tab-card-actions, .lume-tab-card-action)[hidden] {
+  display: none !important;
+}
+
+#lume-tab-card,
+#lume-folder-card {
+  /* clip, so the shadows (the glass edge's sides) fall outside it */
+  overflow: clip;
+  width: var(--lume-tab-card-width);
+  padding: 12px 14px 10px;
+  pointer-events: auto;
+}
+
+@keyframes lume-tab-card-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+#lume-folder-card {
+  width: 222px;
+  padding: 0;
+  overflow: hidden;
+}
+
+#lume-tip-card {
+  width: max-content;
+  max-width: var(--lume-tab-card-width);
+  padding: 10px 14px;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.lume-folder-card-list {
+  /* a tab's icon inset (measured: 27-hover-cards.js), less each row's own margin */
+  --lume-folder-card-inset: 9.5px;
+  padding: calc(var(--lume-folder-card-inset) - var(--lume-folder-card-gap)) var(--lume-folder-card-inset);
+  /* ten rows exactly: ten tab heights and eleven margins */
+  --lume-folder-card-gap: calc(2 * var(--lume-tab-gap));
+  max-height: calc(10 * var(--lume-tab-height) + 11 * var(--lume-folder-card-gap) + 2 * (var(--lume-folder-card-inset) - var(--lume-folder-card-gap)));
+  box-sizing: border-box;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.lume-folder-card-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  height: var(--lume-tab-height);
+  margin-block: var(--lume-folder-card-gap);
+
+  padding-inline: 9px 6px;
+  border-radius: var(--lume-tab-radius);
+  corner-shape: round !important;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: var(--lume-text-size);
+  font-weight: var(--lume-tab-weight);
+  cursor: default;
+}
+
+.lume-folder-card-row:hover {
+  background-color: rgba(255, 255, 255, 0.13);
+}
+
+.lume-folder-card-row[lume-selected] {
+  background-color: var(--lume-active-tab-bg-folder);
+  color: rgb(255, 255, 255);
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: var(--lume-shine-width);
+    border-radius: inherit;
+    corner-shape: round;
+    pointer-events: none;
+    background: var(--lume-tab-shine-layers);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+}
+
+.lume-folder-card-act:is([lume-act="close"], [lume-act="unload"]) {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-inline-start: auto;
+  padding: 4px;
+  border-radius: calc(var(--lume-close-radius) * var(--lume-squircle-grow));
+  corner-shape: var(--lume-squircle) !important;
+  opacity: 0;
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+
+  .lume-folder-card-row:hover > & {
+    opacity: 0.8;
+  }
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    opacity: 1 !important;
+  }
+}
+
+.lume-folder-card-act[lume-act="mute"] {
+  border-radius: calc(4px * var(--lume-squircle-grow));
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.lume-folder-card-row[lume-new-tab] {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.lume-folder-card-icon,
+.lume-folder-card-sound {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+}
+
+.lume-folder-card-icon {
+  object-fit: contain;
+}
+
+.lume-folder-card-sound {
+  margin-inline: 2px 6px;
+}
+
+.lume-folder-card-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes lume-tab-card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* the page's picture, set in from the card's edge by a hair (TAB_THUMB_INSET, 27-hover-cards)
+   with its top corners curving with the card's and a fine dark edge, as in Dia. Its box clips
+   it to the card's squircle (!important, with the id, to beat the rule that rounds every other
+   corner, 00-variables: without it, the picture was round inside the card's squircle) */
+#lume-tab-card .lume-tab-card-shot {
+  --lume-thumb-inset: 2px;
+  display: block;
+  overflow: clip;
+  margin: calc(var(--lume-thumb-inset) - 12px) calc(var(--lume-thumb-inset) - 14px) 10px;
+  border-radius: calc(var(--lume-tab-card-radius) * var(--lume-squircle-grow) - var(--lume-thumb-inset)) calc(var(--lume-tab-card-radius) * var(--lume-squircle-grow) - var(--lume-thumb-inset)) 0 0;
+  corner-shape: var(--lume-squircle) !important;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.55);
+}
+
+#lume-tab-card .lume-tab-card-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 0.55;
+}
+
+:root[lume-light] #lume-tab-card .lume-tab-card-shot {
+  background: rgba(0, 0, 0, 0.04);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+}
+
+.lume-tab-card-title {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.35;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.lume-tab-card-sub {
+  color: var(--lume-tab-card-sub);
+  font-size: 13px;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#lume-tab-card-actions {
+  display: flex;
+  gap: 2px;
+  margin: 8px -6px -4px;
+}
+
+.lume-tab-card-action {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: calc(8px * var(--lume-squircle-grow));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* (with :root, to beat the rule that rounds every corner, 00-variables) */
+:root .lume-tab-card-action {
+  corner-shape: var(--lume-squircle) !important;
+}
+
+/* faded as a whole: faded per shape, overlapping strokes showed brighter */
+.lume-tab-card-action img {
+  width: 17px;
+  height: 17px;
+  -moz-context-properties: fill, fill-opacity;
+  fill: rgb(255, 255, 255);
+  fill-opacity: 1;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.lume-tab-card-action:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.lume-tab-card-action:hover img {
+  opacity: 1;
+}
+
+.tabbrowser-tab .tab-content > :is(.tab-close-button, .tab-reset-button):active {
+  scale: 1 !important;
+}
+
+.tabbrowser-tab[lume-no-unload]:not([zen-essential]) .tab-reset-button {
+  display: none !important;
+}
+
+.tabbrowser-tab[lume-no-unload]:not([zen-essential]):is(:hover, [visuallyselected]) .tab-close-button {
+  display: flex !important;
+}
+
+.tabbrowser-tab .tab-close-button {
+  -moz-context-properties: fill, fill-opacity !important;
+  fill: rgb(255, 255, 255) !important;
+  fill-opacity: 1 !important;
+  color: rgb(255, 255, 255) !important;
+  width: var(--lume-close-size) !important;
+  height: var(--lume-close-size) !important;
+  min-width: var(--lume-close-size) !important;
+  border-radius: calc(var(--lume-close-radius) * var(--lume-squircle-grow)) !important;
+  /* (the same squircle as the unload button beside it, 17-tab-buttons) */
+  corner-shape: var(--lume-squircle) !important;
+  margin-inline-end: 0 !important;
+  padding: 4px !important;
+}
+
+.tabbrowser-tab:not([zen-essential]) .tab-content {
+  padding-inline-end: calc((var(--lume-tab-height) - var(--lume-close-size)) / 2) !important;
+}
+
+/* a glance (Option-click peek) tab: a soft light tile, no glow or edge */
+.tabbrowser-tab[zen-glance-tab]:not(#lume-none) > .tab-stack > .tab-background {
+  background: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.tabbrowser-tab[zen-glance-tab]:not(#lume-none) > .tab-stack > .tab-background::after {
+  display: none !important;
+}
+
+/* a true square: Lume's tab height and padding would stretch it */
+.tabbrowser-tab[zen-glance-tab]:not(#lume-none) {
+  --lume-glance-size: var(--size-item-medium, 26px);
+  width: var(--lume-glance-size) !important;
+  min-width: var(--lume-glance-size) !important;
+  max-width: var(--lume-glance-size) !important;
+  height: var(--lume-glance-size) !important;
+  min-height: var(--lume-glance-size) !important;
+  padding: 0 !important;
+  margin-block: 0 !important;
+
+  & > .tab-stack {
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  & > .tab-stack > .tab-background {
+    margin: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  & .tab-content {
+    position: absolute !important;
+    inset: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  & .tab-content > :not(.tab-icon-stack) {
+    display: none !important;
+  }
+
+  & .tab-icon-stack {
+    margin: 0 !important;
+  }
+}
+
+/* on an essential: a small tilted card behind its icon (.lume-glance-ghost: the closing stand-in) */
+.tabbrowser-tab[zen-essential] > .tab-stack > .tab-content > :is(.tabbrowser-tab[zen-glance-tab], .lume-glance-ghost):not(#lume-none) {
+  position: absolute !important;
+  top: 6px !important;
+  bottom: 6px !important;
+  right: 5px !important;
+  left: auto !important;
+  width: 26px !important;
+  min-width: 26px !important;
+  max-width: 26px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 1;
+  pointer-events: none;
+  rotate: 6deg;
+  transform-origin: 50% 50%;
+}
+
+.tabbrowser-tab[zen-essential] > .tab-stack > .tab-content > .tabbrowser-tab[zen-glance-tab]:not(#lume-none) {
+  /* hidden until lume.uc.js springs it out */
+  &:not([lume-glance-shown]) {
+    opacity: 0 !important;
+  }
+
+  & > .tab-stack > .tab-background,
+  & > .tab-stack > .tab-background::before {
+    border: none !important;
+    border-radius: calc(9px * var(--lume-squircle-grow)) !important;
+    /* no backdrop blur: tilted, it drew a line of the colour behind down its side */
+    corner-shape: var(--lume-squircle) !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+    backdrop-filter: none !important;
+    box-shadow: var(--lume-glass-edge-thick), 0 1px 4px rgba(0, 0, 0, 0.2) !important;
+  }
+
+  & .tab-icon-image {
+    width: 13px !important;
+    height: 13px !important;
+    animation: lume-glance-icon-in 0.34s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+
+  /* empty until the site's own icon arrives, which then grows in */
+  & :is(.tab-throbber, .tab-icon-pending),
+  &[busy] .tab-icon-image,
+  & .tab-icon-image:is(:not([src]), [src=""], [src="chrome://branding/content/icon32.png"], :-moz-broken) {
+    display: none !important;
+  }
+}
+
+/* (with an id, to beat the rule that rounds every other corner) */
+:root:not(#lume-none) .lume-glance-ghost {
+  corner-shape: var(--lume-squircle) !important;
+}
+
+@keyframes lume-glance-icon-in {
+  from { opacity: 0; scale: 0.4; }
+  to { opacity: 1; scale: 1; }
+}
+
+.lume-glance-ghost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(9px * var(--lume-squircle-grow));
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: var(--lume-glass-edge-thick), 0 1px 4px rgba(0, 0, 0, 0.2);
+
+  & > .lume-glance-ghost-icon {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+.tabbrowser-tab[zen-essential] > .tab-stack > .tab-content > .tab-icon-stack {
+  transition: translate 0.3s cubic-bezier(0.3, 1.4, 0.5, 1) 0.1s;
+}
+
+.tabbrowser-tab[zen-essential]:has(> .tab-stack > .tab-content > .tabbrowser-tab[zen-glance-tab]) > .tab-stack > .tab-content > .tab-icon-stack {
+  translate: -8px 0;
+  transition: translate 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+:root[zen-sidebar-expanded="true"] :is(zen-folder, tab-group:not([split-view-group])) > .tab-group-container > .tabbrowser-tab {
+  margin-inline-end: 0 !important;
+}
+
+
+/* see-through cards (lume.cards.blur); solid while the page shows a video, as the compact
+   sidebar (16-compact-mode) */
+@media -moz-pref("lume.cards.blur") {
+  :root:not([lume-video]) :is(#lume-tab-card, #lume-folder-card, #lume-tip-card) {
+    background-color: color-mix(in srgb, var(--lume-tab-card-bg) 76%, transparent) !important;
+    backdrop-filter: blur(24px) saturate(1.6) !important;
+  }
+
+  /* the page behind a card blurs too (the compositing trick from Floaty UI), only while
+     one is up: drawn that way, an HDR video loses its HDR, washed out (#561) */
+  :root:not([lume-video]):has(> :is(#lume-tab-card, #lume-folder-card, #lume-tip-card):not([hidden])) #tabbrowser-tabpanels .browserSidebarContainer {
+    will-change: transform !important;
+    backface-visibility: hidden !important;
+  }
+}
+
+/* a coloured folder's card takes its colour (lume.folders.tint-card) */
+@media -moz-pref("lume.folders.tint-card") and -moz-pref("lume.folders.lume-look") {
+  #lume-folder-card {
+    &[lume-folder-color="green"] { --lume-folder-swatch: var(--lume-fc-green); }
+    &[lume-folder-color="blue"] { --lume-folder-swatch: var(--lume-fc-blue); }
+    &[lume-folder-color="purple"] { --lume-folder-swatch: var(--lume-fc-purple); }
+    &[lume-folder-color="amber"] { --lume-folder-swatch: var(--lume-fc-amber); }
+    &[lume-folder-color="pink"] { --lume-folder-swatch: var(--lume-fc-pink); }
+    &[lume-folder-color="red"] { --lume-folder-swatch: var(--lume-fc-red); }
+    &[lume-folder-color="orange"] { --lume-folder-swatch: var(--lume-fc-orange); }
+
+    &[lume-folder-color]:not([lume-folder-color="white"]) {
+      --lume-folder-card-bg: color-mix(in srgb, var(--lume-folder-swatch) var(--lume-folder-wash), var(--lume-tab-card-bg));
+      background-color: var(--lume-folder-card-bg) !important;
+    }
+  }
+
+  /* see-through too: the blur setting's background overrode the tint, leaving it grey */
+  @media -moz-pref("lume.cards.blur") {
+    :root:not([lume-video]) #lume-folder-card[lume-folder-color]:not([lume-folder-color="white"]) {
+      background-color: color-mix(in srgb, var(--lume-folder-card-bg) 76%, transparent) !important;
+    }
+  }
+}
+
+/* light mode: light cards with dark ink */
+:root[lume-light]:not(#lume-none) {
+  --lume-tab-card-bg: rgb(250, 250, 251);
+  --lume-tab-card-sub: rgba(28, 28, 32, 0.55);
+
+  & :is(#lume-tab-card, #lume-folder-card, #lume-tip-card) {
+    color: rgb(28, 28, 32);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+
+    &::after {
+      border-color: rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  & .lume-tab-card-action img {
+    fill: rgb(28, 28, 32);
+  }
+
+  & .lume-tab-card-action:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+  }
+
+  & .lume-folder-card-row {
+    color: rgba(28, 28, 32, 0.78);
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.055);
+    }
+
+    /* (the sidebar's white for the open tab went nowhere on a white card) */
+    &[lume-selected] {
+      background-color: rgba(0, 0, 0, 0.07);
+      color: rgb(28, 28, 32);
+    }
+
+    &[lume-new-tab] {
+      color: rgba(28, 28, 32, 0.55);
+    }
+  }
+
+  & .lume-folder-card-act {
+    color: rgb(28, 28, 32) !important;
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.08);
+    }
+  }
+}

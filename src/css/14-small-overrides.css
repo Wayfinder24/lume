@@ -1,0 +1,37 @@
+#zen-loading-progress-bar {
+  display: none !important;
+}
+
+#urlbar[breakout-extend]:not([lume-classic]) .urlbar-input {
+  font-size: var(--lume-text-size) !important;
+  font-weight: var(--lume-tab-weight) !important;
+}
+
+#urlbar[breakout-extend]:not([lume-classic]) {
+  & .urlbar-input-container {
+    padding-inline-start: var(--lume-pop-icon-start, 16px) !important;
+  }
+
+  & #identity-box {
+    margin-inline: 0 var(--lume-pop-text-gap, 10px) !important;
+    padding: 0 !important;
+  }
+
+  & #identity-icon-box {
+    margin-inline: 0 !important;
+    padding: 0 !important;
+  }
+
+  & #identity-icon {
+    width: 16px !important;
+    height: 16px !important;
+    opacity: 1 !important;
+    list-style-image: var(--lume-typed-icon, url("chrome://global/skin/icons/search-glass.svg")) !important;
+  }
+
+  &[usertyping] #identity-icon {
+    fill-opacity: 1 !important;
+    fill: rgb(255, 255, 255) !important;
+  }
+}
+

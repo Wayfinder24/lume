@@ -1,0 +1,291 @@
+#lume-split-drop {
+  position: fixed;
+  left: var(--lume-drop-left, 0px);
+  top: var(--lume-drop-top, 0px);
+  width: var(--lume-drop-width, 0px);
+  height: var(--lume-drop-height, 0px);
+  z-index: 10000;
+  display: none;
+  pointer-events: auto;
+
+  &[open] {
+    display: block;
+  }
+}
+
+.lume-split-zone {
+  --lume-zone-w: 200px;
+  --lume-zone-h: 336px;
+  --lume-zone-edge: 44px;
+  --lume-zone-tx: 0px;
+  --lume-zone-ty: 0px;
+  --lume-zone-ease: cubic-bezier(0.2, 0.9, 0.3, 1);
+  position: absolute;
+  top: 50%;
+  width: min(var(--lume-zone-w), 45%);
+  height: min(var(--lume-zone-h), 86%);
+  translate: var(--lume-zone-tx) calc(-50% + var(--lume-zone-ty));
+  border-radius: calc(var(--lume-split-card-radius) * var(--lume-squircle-grow));
+  corner-shape: var(--lume-squircle) !important;
+  background: #1f1f1f;
+  box-shadow: var(--lume-glass-edge), 0 16px 44px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  scale: 0.94;
+  pointer-events: none;
+  /* Size springs (--lume-spring): a tab dragged in, it grows a touch past its
+   * new size and settles back; dragged off, it shrinks a touch past and
+   * settles back */
+  transition:
+    width var(--lume-spring-time) var(--lume-spring),
+    height var(--lume-spring-time) var(--lume-spring),
+    translate 0.2s var(--lume-zone-ease),
+    background-color 0.15s ease,
+    opacity 0.18s ease,
+    scale 0.2s var(--lume-zone-ease);
+
+  &[side="left"] {
+    left: var(--lume-zone-edge);
+  }
+
+  &[side="right"] {
+    right: var(--lume-zone-edge);
+  }
+
+  #lume-split-drop[shown] & {
+    opacity: 1;
+    scale: 1;
+  }
+
+  #lume-split-drop[has-side] & {
+    --lume-zone-w: 300px;
+    --lume-zone-h: 500px;
+  }
+
+  &[active] {
+    --lume-zone-w: 350px !important;
+    --lume-zone-h: 580px !important;
+    z-index: 1;
+    background: rgb(23, 44, 52);
+  }
+}
+
+.lume-split-zone-inner {
+  position: absolute;
+  inset: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 9px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 14px;
+  font-weight: 500;
+  transition: border-color 0.15s ease, color 0.15s ease;
+
+  & > * {
+    transition: scale var(--lume-spring-time) var(--lume-spring);
+  }
+
+  .lume-split-zone[active] & > * {
+    scale: 1.3;
+  }
+
+  .lume-split-zone[active] & {
+    border: 1.5px dashed rgba(72, 176, 228, 0.9);
+    color: rgb(80, 178, 232);
+  }
+}
+
+.lume-split-zone-icon,
+.lume-split-zone-label {
+  --lume-shine-base: currentColor;
+  background-image: linear-gradient(
+    100deg,
+    var(--lume-shine-base) 0%,
+    var(--lume-shine-base) 40%,
+    rgba(255, 255, 255, 0.95) 50%,
+    var(--lume-shine-base) 60%,
+    var(--lume-shine-base) 100%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  animation: lume-zone-shine 2.8s ease-in-out infinite;
+}
+
+.lume-split-zone-label {
+  color: transparent;
+  background-clip: text;
+  --lume-shine-base: rgba(255, 255, 255, 0.55);
+
+  .lume-split-zone[active] & {
+    --lume-shine-base: rgb(80, 178, 232);
+  }
+}
+
+.lume-split-zone[side="right"] .lume-split-zone-label,
+.lume-split-zone[side="right"] .lume-split-zone-icon {
+  animation-delay: 0.35s;
+}
+
+@keyframes lume-zone-shine {
+  0%, 55% { background-position: 100% 0; }
+  100% { background-position: 0% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lume-split-zone-icon,
+  .lume-split-zone-label {
+    animation: none;
+  }
+}
+
+.lume-split-zone-icon {
+  width: 18px;
+  height: 18px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.6' y='2.6' width='12.8' height='10.8' rx='2' fill='none' stroke='black' stroke-width='1.3'/%3E%3Crect x='2.6' y='3.6' width='4.4' height='8.8' rx='.8'/%3E%3C/svg%3E") center / contain no-repeat;
+
+  .lume-split-zone[side="right"] & {
+    transform: scaleX(-1);
+  }
+}
+
+#lume-split-blank-drag-image {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  pointer-events: none;
+}
+
+#lume-split-drag-picture {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 10001;
+  display: none;
+  pointer-events: none;
+  border-radius: 7px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  transition: translate 0.04s linear;
+
+  &[following] {
+    display: block;
+  }
+}
+
+:root:not([inDOMFullscreen="true"]) #tabbrowser-tabbox[zen-split-view="true"] {
+  --lume-split-pad: 3px;
+  /* each pane's corners sit evenly inside the frame round them (the page's
+     corner, less the gap): a set 8px only matched it on macOS, and on
+     Windows, where the page takes its corner from the window's, the
+     focused pane's outline curved tighter than the frame */
+  --lume-split-radius: max(0px, calc(var(--lume-card-radius) - var(--lume-split-pad)));
+  margin-right: 0 !important;
+
+  & #tabbrowser-tabpanels[zen-split-view="true"] {
+    margin: var(--lume-split-pad) !important;
+
+    & > .browserSidebarContainer[zen-split="true"]:not(.zen-glance-overlay) {
+      margin: var(--lume-split-pad) !important;
+      border-radius: var(--lume-split-radius) !important;
+      clip-path: none !important;
+      overflow: clip !important;
+      outline: 1px solid rgba(255, 255, 255, 0.06) !important;
+      outline-offset: -1px !important;
+
+      & :is(.browserStack, browser) {
+        clip-path: none !important;
+        border-radius: 0 !important;
+      }
+
+      &.deck-selected {
+        outline: 1.5px solid rgba(255, 255, 255, 0.4) !important;
+        outline-offset: 0 !important;
+      }
+    }
+  }
+}
+
+tab-group[split-view-group] .tab-group-container > .tabbrowser-tab::after {
+  display: none !important;
+}
+
+/* (a split in the list: Zen's split essential is a tile, 32) */
+:root[zen-sidebar-expanded="true"] tab-group[split-view-group]:not([zen-essential]) .tab-group-container {
+  position: relative;
+  min-height: var(--lume-tab-height) !important;
+  border-radius: var(--lume-tab-radius) !important;
+  corner-shape: round !important;
+
+  & > .tabbrowser-tab {
+    & > .tab-stack > .tab-background {
+      background: transparent !important;
+      box-shadow: none !important;
+      margin-inline-end: 0 !important;
+
+      &::after {
+        display: none !important;
+      }
+    }
+
+    & > .tab-stack > .tab-content {
+      margin-inline-end: 0 !important;
+    }
+
+    & .tab-label-container {
+      color: rgba(255, 255, 255, 0.9) !important;
+    }
+  }
+
+  &:hover {
+    background-color: var(--lume-tab-hover-bg) !important;
+  }
+}
+
+/* In a folder, a split's box ends where a tab's does, the folder's gap in
+   from its edge (it kept Zen's 2px, so it ran further right than the tabs
+   above and below it) */
+:root[zen-sidebar-expanded="true"] :is(zen-folder, tab-group:not([split-view-group])) tab-group[split-view-group] > .tab-group-container {
+  margin-inline-end: calc(var(--lume-folder-right-fix, 0px) + var(--lume-folder-inner-gap, 5px)) !important;
+}
+
+:root[zen-sidebar-expanded="true"] :is(zen-folder, tab-group:not([split-view-group])) :is(zen-folder, tab-group:not([split-view-group])) tab-group[split-view-group] > .tab-group-container {
+  margin-inline-end: calc(var(--lume-folder-right-fix, 0px) + 2 * var(--lume-folder-inner-gap, 5px)) !important;
+}
+
+:root[zen-sidebar-expanded="true"] :is(zen-folder, tab-group:not([split-view-group])) :is(zen-folder, tab-group:not([split-view-group])) :is(zen-folder, tab-group:not([split-view-group])) tab-group[split-view-group] > .tab-group-container {
+  margin-inline-end: calc(var(--lume-folder-right-fix, 0px) + 3 * var(--lume-folder-inner-gap, 5px)) !important;
+}
+
+:root[zen-sidebar-expanded="true"] tab-group[split-view-group]:not([zen-essential]):is([hasactivetab], :has(.tabbrowser-tab[visuallyselected])) .tab-group-container {
+  background: var(--lume-active-tab-bg) !important;
+  /* the selected tab's glow, all three layers (04): with the first alone it was fainter */
+  box-shadow:
+    0 0 var(--lume-active-glow-blur) var(--lume-active-glow-spread) var(--lume-active-glow-color),
+    0 calc(-1 * var(--lume-active-glow-reach)) var(--lume-active-glow-blur) var(--lume-active-glow-spread) var(--lume-active-glow-color),
+    0 var(--lume-active-glow-reach) var(--lume-active-glow-blur) var(--lume-active-glow-spread) var(--lume-active-glow-color) !important;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: var(--lume-shine-width);
+    border-radius: inherit;
+    corner-shape: round;
+    pointer-events: none;
+    background: var(--lume-tab-shine-layers);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+
+  & > .tabbrowser-tab .tab-label-container {
+    color: rgb(255, 255, 255) !important;
+  }
+
+  & > .tabbrowser-tab::after {
+    display: none !important;
+  }
+}
+
