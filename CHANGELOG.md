@@ -9,7 +9,7 @@ Every release of Lume, newest first. The format follows
 ### Added
 
 - The welcome tour's what's new shows the tab sleeper: a protected tab with its
-  amber dot, the idle ones dimmed. The update tour runs for 3.0.1, so it shows
+  amber dot, the idle ones dimmed. The update tour runs for 3.0.0, so it shows
   once to anyone who saw the last one.
 
 ## [3.0.0] — 2026-12-30
@@ -26,16 +26,6 @@ Every release of Lume, newest first. The format follows
 - Unloaded tabs are grey and faint by default ("Dim unloaded tabs").
 - "Unload Other Tabs" in the address bar also keeps loaded the sites and tabs
   the sleeper has been told to keep, and the tabs of split essentials.
-
-### Fixed
-
-- The welcome page's update tour takes the version from its address only when
-  it reads as one, and ignores anything else after `#update-`.
-- Multiview tells YouTube by the address's host — youtube.com, youtu.be and
-  youtube-nocookie.com — so a site whose name merely ends in youtube.com no
-  longer counts as one.
-- SVG icons are cleaned of data: and vbscript: links as well as javascript:,
-  and the check no longer depends on capitalisation.
 
 ### Removed
 

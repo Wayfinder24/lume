@@ -315,7 +315,8 @@
     "type": "checkbox",
     "label": "Tab sleeper: unload tabs left idle, in every space",
     "property": "lume.features.tab-sleeper",
-    "defaultValue": true
+    "defaultValue": true,
+    "since": "3.0.0"
   },
   {
     "type": "separator",
@@ -415,6 +416,7 @@
     "input": "number",
     "min": 0,
     "max": 100000,
+    "step": 1,
     "conditions": [
       {
         "if": {
@@ -433,6 +435,7 @@
     "input": "number",
     "min": 0,
     "max": 100000,
+    "step": 1,
     "conditions": [
       {
         "if": {

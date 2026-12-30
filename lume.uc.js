@@ -6932,6 +6932,7 @@
     set("lume.pip.tuck", true);
     set("lume.multiview", true);
     set("lume.features.tab-sleeper", true);
+    set("lume.sleeper.background-enabled", true);
     // Dia's picture-in-picture has skip buttons and a progress line, which
     // Firefox only shows with its improved controls.
     set("media.videocontrols.picture-in-picture.improved-video-controls.enabled", true);
@@ -17338,7 +17339,7 @@
   // The welcome tour (welcome/index.html): once on a first install, and once after
   // a release that bumps WELCOME_VERSION ("release + welcome card"), over a dimmed
   // window. Closed, it stays closed; settings can switch it off or show it again.
-  const WELCOME_VERSION = "3.0.1";
+  const WELCOME_VERSION = "3.0.0";
   const WELCOME_SEEN_PREF = "lume.welcome.seen";
   const WELCOME_UPDATES_PREF = "lume.welcome.show";
   const WELCOME_AGAIN_PREF = "lume.welcome.again";
@@ -17437,9 +17438,27 @@
     requestAnimationFrame(() => overlay.setAttribute("shown", ""));
   }
 
+  function versionAtLeast(a, b) {
+    if (!a) {
+      return false;
+    }
+    const pa = String(a).split(".").map(Number);
+    const pb = String(b).split(".").map(Number);
+    if (pa.some(Number.isNaN) || pb.some(Number.isNaN)) {
+      return false;
+    }
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const diff = (pa[i] || 0) - (pb[i] || 0);
+      if (diff !== 0) {
+        return diff > 0;
+      }
+    }
+    return true;
+  }
+
   function watchWelcome() {
     const seen = Services.prefs.getStringPref(WELCOME_SEEN_PREF, "");
-    if (seen !== WELCOME_VERSION) {
+    if (!versionAtLeast(seen, WELCOME_VERSION)) {
       const firstTime = !seen;
       // Marked seen straight away, so a second window opening now doesn't
       // show it too
@@ -19329,6 +19348,7 @@
   function fixSettingsConditions() {
     let rows = null;
     let keys = [];
+    let defaults = new Map();
     const watched = new WeakSet();
     const cleanups = new Set();
     const loadRows = async () => {
@@ -19336,18 +19356,24 @@
         const prefs = await (await fetch("chrome://sine/content/lume/preferences.json")).json();
         keys = prefs.filter((pref) => pref.type === "string" && /api_key/i.test(pref.property));
         rows = new Map(prefs.filter((pref) => pref.conditions).map((pref) => [(pref.id ?? pref.property).replaceAll(".", "-"), pref]));
+        defaults = new Map(
+          prefs
+            .filter((pref) => pref.property && pref.defaultValue !== undefined)
+            .map((pref) => [pref.property, pref.defaultValue])
+        );
       }
       return rows;
     };
 
     const prefValue = ({ property, value }) => {
+      const fallback = defaults.get(property);
       if (typeof value === "boolean") {
-        return Services.prefs.getBoolPref(property, false);
+        return Services.prefs.getBoolPref(property, typeof fallback === "boolean" ? fallback : false);
       }
       if (typeof value === "number") {
-        return Services.prefs.getIntPref(property, 0);
+        return Services.prefs.getIntPref(property, typeof fallback === "number" ? fallback : 0);
       }
-      return Services.prefs.getStringPref(property, "");
+      return Services.prefs.getStringPref(property, typeof fallback === "string" ? fallback : "");
     };
     // (Sine's rules: "if" or "not", nested lists with their own "operator",
     // and a row's own list "OR" unless it says otherwise)
@@ -23199,13 +23225,25 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
   // settings can be dropped at release time.
   const NEW_SEEN_PREF = "lume.settings.seen-new";
   function newSettings(list) {
-    const minor = (version) => Number(version.split(".")[1]);
+    const parse = (version) => {
+      const [major = 0, minor = 0] = String(version).split(".").map(Number);
+      return [major, minor];
+    };
     const stamped = list.filter((entry) => entry.since && entry.type !== "separator");
-    const newest = Math.max(0, ...stamped.map((entry) => minor(entry.since)));
+    let newestMajor = 0;
+    let newestMinor = 0;
+    for (const entry of stamped) {
+      const [major, minor] = parse(entry.since);
+      if (major > newestMajor || (major === newestMajor && minor > newestMinor)) {
+        newestMajor = major;
+        newestMinor = minor;
+      }
+    }
     const seen = Services.prefs.getStringPref(NEW_SEEN_PREF, "").split(",");
     const fresh = new Set();
     for (const entry of stamped) {
-      if (newest - minor(entry.since) < 3 && !seen.includes(entry.property)) {
+      const [major, minor] = parse(entry.since);
+      if (major === newestMajor && newestMinor - minor < 3 && !seen.includes(entry.property)) {
         fresh.add(entry.property);
       }
     }
@@ -23359,10 +23397,11 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         control.type = "number";
         control.min = entry.min;
         control.max = entry.max;
-        control.step = "any";
+        control.step = entry.step ?? "any";
         control.addEventListener("change", () => {
           const number = control.value.trim() === "" ? NaN : Number(control.value);
-          if (number >= entry.min && number <= entry.max) {
+          const integerOk = entry.step !== 1 || Number.isInteger(number);
+          if (integerOk && number >= entry.min && number <= entry.max) {
             writeSetting(list, entry.property, String(number));
           } else {
             control.value = values[entry.property];
@@ -23875,15 +23914,19 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
 
     // Zen's window sync gives each synced window its own copy of every tab, under
     // the same id. Only one copy holds the page at a time.
-    function otherWindows() {
+    function allBrowserWindows() {
       try {
         return Array.from(Services.wm.getEnumerator("navigator:browser")).filter(
-          win => win !== window && !win.closed && !win._zenClosingWindow
+          win => !win.closed && !win._zenClosingWindow
         );
       } catch (error) {
-        debug("Could not list other browser windows:", error);
+        debug("Could not list browser windows:", error);
         return [];
       }
+    }
+
+    function otherWindows() {
+      return allBrowserWindows().filter(win => win !== window);
     }
 
     function tabCopies(tab, windows = null) {
@@ -24023,6 +24066,18 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       return tab.hasAttribute("zen-essential") || tab.hasAttribute("lume-split-of");
     }
 
+    function splitPairOf(tile) {
+      const id = splitDataOf(tile)?.id;
+      if (!id) return {};
+      const pair = {};
+      for (const tab of allTabs()) {
+        if (!tab.closing && tab.getAttribute("lume-split-of") === id) {
+          pair[tab.getAttribute("lume-split-side") === "b" ? "b" : "a"] = tab;
+        }
+      }
+      return pair;
+    }
+
     // Zen also pins every Essential; those follow the Essentials preference.
     function isPlainPinned(tab) {
       return Boolean(tab.pinned) && !isEssential(tab);
@@ -24097,8 +24152,9 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     ) {
       if (!tab?.getAttribute) return false;
       if (tab.getAttribute(PROTECTED) === "true") return true;
-      if (tab.getAttribute("lume-split-of")) {
-        const tile = essentialFor(tab);
+      const splitId = tab.getAttribute("lume-split-of");
+      if (splitId) {
+        const tile = essentialFor(tab) ?? allTabs().find(t => splitDataOf(t)?.id === splitId);
         if (tile && isProtectedTab(tile, { mutate, windows, persistProtection })) return true;
       }
       const shouldPersist =
@@ -25200,7 +25256,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       if (!tab) return "Status: No tab selected";
       // A split essential's tile never loads a page itself: report on its tabs.
       if (tab.hasAttribute("lume-split-tile")) {
-        const pair = pairOf(splitDataOf(tab)?.id);
+        const pair = splitPairOf(tab);
         const half = pair.a ?? pair.b;
         if (!half) return "Status: Already unloaded";
         return getTabStatusLabel(half, windows);
@@ -25475,9 +25531,24 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     // For Lume's "Unload Other Tabs" (28p): tabs protected here stay loaded, and
     // so do whitelisted sites while the sleeper is on. Asks the setting, not this
     // window's sleeper: the address bar's list of actions can outlive its window.
+    function hostnameOfTab(tab, windows = null) {
+      if (tab?.hasAttribute?.("lume-split-tile")) {
+        const data = splitDataOf(tab);
+        const pair = splitPairOf(tab);
+        const hostA = hostnameFromSpec(pair.a ? tabSpec(pair.a, windows) : data?.a?.url || "");
+        const hostB = hostnameFromSpec(pair.b ? tabSpec(pair.b, windows) : data?.b?.url || "");
+        return hostA && hostA === hostB ? hostA : null;
+      }
+      return hostnameFromSpec(tabSpec(tab, windows));
+    }
+
     function keeps(tab) {
-      if (isProtectedTab(tab, { mutate: false })) return true;
-      return Services.prefs.getBoolPref(TAB_SLEEPER_PREF, true) && Boolean(findWhitelistMatch(hostnameFor(tab)));
+      const windows = allBrowserWindows();
+      if (isProtectedTab(tab, { mutate: false, windows })) return true;
+      return (
+        Services.prefs.getBoolPref(TAB_SLEEPER_PREF, true) &&
+        Boolean(findWhitelistMatch(hostnameFromSpec(tabSpec(tab, windows))))
+      );
     }
 
     // The tab menu's whitelist item adds or removes the tab's own host.
@@ -25503,7 +25574,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       isPlaceholderOrGlance,
       otherWindows,
       statusOf: getTabStatusLabel,
-      hostnameOf: (tab, windows) => hostnameFromSpec(tabSpec(tab, windows)),
+      hostnameOf: hostnameOfTab,
       whitelistMatch: hostname => findWhitelistMatch(hostname),
       toggleWhitelist,
       debug,

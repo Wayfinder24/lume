@@ -201,13 +201,25 @@
   // settings can be dropped at release time.
   const NEW_SEEN_PREF = "lume.settings.seen-new";
   function newSettings(list) {
-    const minor = (version) => Number(version.split(".")[1]);
+    const parse = (version) => {
+      const [major = 0, minor = 0] = String(version).split(".").map(Number);
+      return [major, minor];
+    };
     const stamped = list.filter((entry) => entry.since && entry.type !== "separator");
-    const newest = Math.max(0, ...stamped.map((entry) => minor(entry.since)));
+    let newestMajor = 0;
+    let newestMinor = 0;
+    for (const entry of stamped) {
+      const [major, minor] = parse(entry.since);
+      if (major > newestMajor || (major === newestMajor && minor > newestMinor)) {
+        newestMajor = major;
+        newestMinor = minor;
+      }
+    }
     const seen = Services.prefs.getStringPref(NEW_SEEN_PREF, "").split(",");
     const fresh = new Set();
     for (const entry of stamped) {
-      if (newest - minor(entry.since) < 3 && !seen.includes(entry.property)) {
+      const [major, minor] = parse(entry.since);
+      if (major === newestMajor && newestMinor - minor < 3 && !seen.includes(entry.property)) {
         fresh.add(entry.property);
       }
     }
@@ -361,10 +373,11 @@
         control.type = "number";
         control.min = entry.min;
         control.max = entry.max;
-        control.step = "any";
+        control.step = entry.step ?? "any";
         control.addEventListener("change", () => {
           const number = control.value.trim() === "" ? NaN : Number(control.value);
-          if (number >= entry.min && number <= entry.max) {
+          const integerOk = entry.step !== 1 || Number.isInteger(number);
+          if (integerOk && number >= entry.min && number <= entry.max) {
             writeSetting(list, entry.property, String(number));
           } else {
             control.value = values[entry.property];
