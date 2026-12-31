@@ -23666,6 +23666,12 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     "lume.welcome.again": ["Show the welcome tour", "Turns itself back off."],
     "lume.welcome.whats-new-again": ["Show what's new", "For this version. Turns itself back off."],
   };
+  // Words people search by, and what the settings say instead
+  const SEARCH_WORDS = new Map([
+    ["asleep", "sleep"],
+    ["sleeping", "sleep"],
+    ["pip", "picture-in-picture"],
+  ]);
   function settingName(entry) {
     const [name, detail] = SETTING_NAMES[entry.property] || [];
     if (name) {
@@ -24008,11 +24014,12 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     // ---------- what shows: each row's value, its conditions, then the search
     const show = () => {
       const query = search.value.trim().toLowerCase();
+      const wanted = query.split(/\s+/).map((word) => SEARCH_WORDS.get(word) || word);
       let any = false;
       for (const one of rows) {
         const allowed = !one.entry.conditions || holds(one.entry.conditions, one.entry.operator || "OR");
         // (searching, a matching row shows even if its condition hides it, so it can be found)
-        one.row.hidden = query ? !query.split(/\s+/).every((word) => one.words.includes(word)) : !allowed;
+        one.row.hidden = query ? !wanted.every((word) => one.words.includes(word)) : !allowed;
         one.row.classList.toggle("off", !!query && !allowed);
       }
       for (const part of sections) {
