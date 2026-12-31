@@ -255,6 +255,11 @@
       }
       return node.parentElement?.closest?.(FOLDER_SELECTOR) || null;
     };
+    // A closed folder a dragged tab (not a folder or group) can go into. Between CLOSED_EDGE of its
+    // name at either end, the tab goes in; past that, above or below it. (The folder moved aside
+    // as the tab touched it, so dropped on the name, the tab landed beside the folder.)
+    const CLOSED_EDGE = 8;
+    const takesTab = (row) => !!row && !drag.folder && !drag.group && isFolderEl(row.node) && isCollapsed(row.node);
     const isFolderStart = (row, folder) => !!row && !!folder && (row.node === folder || row.node === headerOf(folder));
     const notARow = (row) => row.node === drag.moving || (drag.folder && drag.folder.contains(row.node));
     const rowBelowSep = (row) => drag.sepTop != null && row.top > drag.sepTop;
@@ -362,7 +367,9 @@
         } else {
           const down = leaveDown(next);
           if (down != null) {
-            cut = (leaveUp(prev) + down) / 2;
+            // (coming down past a closed folder's name: in it till nearly at the next row)
+            const past = takesTab(prev) && !prev.head && prev.index > drag.index;
+            cut = past ? down - CLOSED_EDGE * 2 : (leaveUp(prev) + down) / 2;
           }
         }
       }
@@ -411,7 +418,7 @@
       if (!drag.folder) {
         if (folder === pf && shows(prev) && visualMid < prev.top + (prev.delta || 0) + prev.head + (prev.height - prev.head) / 2) {
           first = "down";
-        } else if (!folder && shows(next) && !drag.shifted.has(next.node) && visualMid > next.top + (next.delta || 0) + next.head / 2) {
+        } else if (!folder && shows(next) && !drag.shifted.has(next.node) && visualMid > next.top + (next.delta || 0) + CLOSED_EDGE) {
           folder = next.node;
           first = "up";
         }
@@ -899,7 +906,9 @@
         if (row.index > drag.index) {
           shift = visualMid > row.top + (row.head || 0) + (was ? -10 : 8);
         } else if (row.index < drag.index) {
-          shift = visualMid < row.top + (row.head || row.height) - (was ? -10 : 8);
+          shift = takesTab(row)
+            ? visualMid < row.top + CLOSED_EDGE + (was ? 18 : 0)
+            : visualMid < row.top + (row.head || row.height) - (was ? -10 : 8);
         }
         if (shift) {
           drag.shifted.add(row.node);

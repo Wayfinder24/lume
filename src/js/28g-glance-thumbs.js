@@ -340,7 +340,7 @@
         }
       },
     });
-    setInterval(photographShowing, GLANCE_THUMB_EVERY);
+    everyWhileSeen(photographShowing, GLANCE_THUMB_EVERY);
     photographShowing();
 
     // A tab with a glance: its close button, which sits over the picture,

@@ -42,6 +42,40 @@
     });
   }
 
+  // Something looked at again and again, but only while the window can be seen: minimised or
+  // wholly covered, it rests, and looks at once when it's back.
+  function everyWhileSeen(fn, ms) {
+    let timer = 0;
+    const set = () => {
+      clearInterval(timer);
+      timer = document.hidden ? 0 : setInterval(fn, ms);
+    };
+    document.addEventListener("visibilitychange", () => {
+      set();
+      if (!document.hidden) {
+        fn();
+      }
+    });
+    set();
+  }
+
+  // Lume's items among Firefox's own in the tabs' right-click menu. Firefox sorts that menu as
+  // it opens and gives up, with an error, on an item it doesn't know unless it comes after
+  // all of its own: Lume's wait there, and take their place once it's sorted.
+  function placeInTabMenu(menu, anchor, ...items) {
+    menu.append(...items);
+    menu.addEventListener("popupshowing", (event) => {
+      if (event.target === menu) {
+        anchor()?.after(...items);
+      }
+    });
+    menu.addEventListener("popuphidden", (event) => {
+      if (event.target === menu) {
+        menu.append(...items);
+      }
+    });
+  }
+
   // What Lume saves about the pages you visit (a site's colour, a page's picture) follows the browsing
   // history. Nothing's saved while Firefox keeps no history, or is set to clear it on
   // closing: that runs once the windows are gone, too late for Lume to tidy up after.
@@ -623,7 +657,7 @@
   }
 
   function watchColorDrift() {
-    setInterval(checkColor, CHECK_EVERY);
+    everyWhileSeen(checkColor, CHECK_EVERY);
     const soon = () => setTimeout(checkColor, 400);
     document.addEventListener("visibilitychange", soon);
     window.addEventListener("focus", soon);
@@ -7180,6 +7214,14 @@
   // Entries are [kind, id, seconds, title]. In the address:
   // #~colour,kind:id@seconds;title,...
   function multiviewEntries(spec) {
+    // (a stray % in an address typed or edited by hand threw, and none of its videos were read)
+    const decoded = (text) => {
+      try {
+        return decodeURIComponent(text);
+      } catch (err) {
+        return text;
+      }
+    };
     const hash = (spec.split("#")[1] || "").trim();
     return hash
       .split(",")
@@ -7188,7 +7230,7 @@
         const [body, title] = item.split(";");
         const [head, at] = body.split("@");
         const [kind, id] = head.split(":");
-        return kind && id ? [kind, decodeURIComponent(id), Number(at) || 0, title ? decodeURIComponent(title) : ""] : null;
+        return kind && id ? [kind, decoded(id), Number(at) || 0, title ? decoded(title) : ""] : null;
       })
       .filter(Boolean);
   }
@@ -7318,7 +7360,7 @@
 
   // "Add to Multiview", or once it holds four, "Replace in Multiview" with
   // the four videos to choose from.
-  function attachMultiviewMenu(menu, anchor, idPrefix, readEntry) {
+  function attachMultiviewMenu(menu, place, idPrefix, readEntry) {
     let pending = null;
     const item = document.createXULElement("menuitem");
     item.id = `${idPrefix}-multiview`;
@@ -7333,11 +7375,7 @@
     const replacePopup = document.createXULElement("menupopup");
     replaceMenu.appendChild(replacePopup);
 
-    if (anchor) {
-      anchor.after(item, replaceMenu);
-    } else {
-      menu.append(item, replaceMenu);
-    }
+    place(item, replaceMenu);
 
     menu.addEventListener("popupshowing", (event) => {
       if (event.target !== menu) {
@@ -7370,7 +7408,9 @@
     // own menu first; right-click again for this one.)
     const pageMenu = document.getElementById("contentAreaContextMenu");
     if (pageMenu) {
-      attachMultiviewMenu(pageMenu, document.getElementById("context-video-pictureinpicture"), "lume-context", () => {
+      const anchor = document.getElementById("context-video-pictureinpicture");
+      const place = (...items) => (anchor ? anchor.after(...items) : pageMenu.append(...items));
+      attachMultiviewMenu(pageMenu, place, "lume-context", () => {
         const context = window.gContextMenu;
         if (!enabled() || !context || context.isTextSelected || context.onLink || context.onImage) {
           return null;
@@ -7401,8 +7441,8 @@
     // Right-clicking a tab
     const tabMenu = document.getElementById("tabContextMenu");
     if (tabMenu) {
-      const anchor = document.getElementById("context_duplicateTab") || document.getElementById("context_reloadTab");
-      attachMultiviewMenu(tabMenu, anchor, "lume-tab", () => {
+      const anchor = () => document.getElementById("context_duplicateTab") || document.getElementById("context_reloadTab");
+      attachMultiviewMenu(tabMenu, (...items) => placeInTabMenu(tabMenu, anchor, ...items), "lume-tab", () => {
         const entry = enabled() && tabMultiviewEntry(window.TabContextMenu?.contextTab);
         return entry && entry[0] !== "file" ? entry : null;
       });
@@ -11267,7 +11307,7 @@
       item.id = "lume-context-split-essential";
       item.setAttribute("label", "Add Split to Essentials");
       item.addEventListener("command", () => addSplitToEssentials(window.TabContextMenu?.contextTab));
-      (document.getElementById("context_zen-add-essential") || menu.lastElementChild)?.after(item);
+      placeInTabMenu(menu, () => document.getElementById("context_zen-add-essential"), item);
       menu.addEventListener("popupshowing", (event) => {
         if (event.target !== menu) {
           return;
@@ -11531,7 +11571,7 @@
       }
     };
     watch();
-    setInterval(watch, 5000);
+    everyWhileSeen(watch, 5000);
     fit();
   }
 
@@ -12864,6 +12904,11 @@
       }
       return node.parentElement?.closest?.(FOLDER_SELECTOR) || null;
     };
+    // A closed folder a dragged tab (not a folder or group) can go into. Between CLOSED_EDGE of its
+    // name at either end, the tab goes in; past that, above or below it. (The folder moved aside
+    // as the tab touched it, so dropped on the name, the tab landed beside the folder.)
+    const CLOSED_EDGE = 8;
+    const takesTab = (row) => !!row && !drag.folder && !drag.group && isFolderEl(row.node) && isCollapsed(row.node);
     const isFolderStart = (row, folder) => !!row && !!folder && (row.node === folder || row.node === headerOf(folder));
     const notARow = (row) => row.node === drag.moving || (drag.folder && drag.folder.contains(row.node));
     const rowBelowSep = (row) => drag.sepTop != null && row.top > drag.sepTop;
@@ -12971,7 +13016,9 @@
         } else {
           const down = leaveDown(next);
           if (down != null) {
-            cut = (leaveUp(prev) + down) / 2;
+            // (coming down past a closed folder's name: in it till nearly at the next row)
+            const past = takesTab(prev) && !prev.head && prev.index > drag.index;
+            cut = past ? down - CLOSED_EDGE * 2 : (leaveUp(prev) + down) / 2;
           }
         }
       }
@@ -13020,7 +13067,7 @@
       if (!drag.folder) {
         if (folder === pf && shows(prev) && visualMid < prev.top + (prev.delta || 0) + prev.head + (prev.height - prev.head) / 2) {
           first = "down";
-        } else if (!folder && shows(next) && !drag.shifted.has(next.node) && visualMid > next.top + (next.delta || 0) + next.head / 2) {
+        } else if (!folder && shows(next) && !drag.shifted.has(next.node) && visualMid > next.top + (next.delta || 0) + CLOSED_EDGE) {
           folder = next.node;
           first = "up";
         }
@@ -13508,7 +13555,9 @@
         if (row.index > drag.index) {
           shift = visualMid > row.top + (row.head || 0) + (was ? -10 : 8);
         } else if (row.index < drag.index) {
-          shift = visualMid < row.top + (row.head || row.height) - (was ? -10 : 8);
+          shift = takesTab(row)
+            ? visualMid < row.top + CLOSED_EDGE + (was ? 18 : 0)
+            : visualMid < row.top + (row.head || row.height) - (was ? -10 : 8);
         }
         if (shift) {
           drag.shifted.add(row.node);
@@ -18054,7 +18103,7 @@
         }
       },
     });
-    setInterval(photographShowing, GLANCE_THUMB_EVERY);
+    everyWhileSeen(photographShowing, GLANCE_THUMB_EVERY);
     photographShowing();
 
     // A tab with a glance: its close button, which sits over the picture,
@@ -23457,7 +23506,6 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     "lume.sleeper.ignore-private": ["Leave private windows alone", ""],
     "lume.sleeper.persist-protection": ["Remember protected tabs", "Across restarts."],
     "lume.sleeper.whitelist": ["Never sleep these sites", "Domains, separated by commas or new lines. *.notion.so covers its subdomains."],
-    "lume.sleeper.respect-zen-excluded": ["Also use Zen's excluded list", "zen.tab-unloader.excluded-urls, matched by site."],
     "lume.sleeper.dim-unloaded": ["Dim unloaded tabs", "Grey and faint until you open them."],
     "lume.sleeper.force-discard": ["Unload tabs with open dialogs", "May lose unsaved work. Leave-page warnings are still respected."],
     "lume.sleeper.debug": ["Sleeper log", "Writes each check's decisions to the Browser Console."],
@@ -23586,14 +23634,38 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     return { fresh, seen, stamped };
   }
 
+  // (its fade switched off first: hidden or taken out with that still on, Firefox kept the
+  // whole panel in memory)
+  function removeSettingsPanel(overlay) {
+    overlay.style.setProperty("transition", "none", "important");
+    overlay.getBoundingClientRect();
+    try {
+      overlay.hidePopover?.();
+    } catch (err) {}
+    overlay.remove();
+  }
+
+  let settingsOpening = false;
   async function showLumeSettings() {
+    // (asked for twice before the list was read, two panels opened, one over the other)
+    if (settingsOpening) {
+      return;
+    }
     const open = document.getElementById("lume-settings");
     if (open && !open.hasAttribute("closing")) {
       return;
     }
     // (one still fading out goes at once: opened again then, nothing opened)
-    open?.remove();
-    const list = await loadSettingsList();
+    if (open) {
+      removeSettingsPanel(open);
+    }
+    let list;
+    settingsOpening = true;
+    try {
+      list = await loadSettingsList();
+    } finally {
+      settingsOpening = false;
+    }
     const platform = { macosx: "macos", win: "windows" }[AppConstants.platform] || "linux";
     let values = settingValues(list);
     const news = newSettings(list);
@@ -23714,6 +23786,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         make("div", "lume-set-desc", text, detail);
       }
       let control;
+      let flagSites = null;
       if (entry.type === "checkbox") {
         control = make("button", "lume-set-switch", row);
         control.type = "button";
@@ -23750,10 +23823,40 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         control.rows = 3;
         control.placeholder = entry.placeholder || "";
         control.spellcheck = false;
+        // Entries that name no site do nothing, so they're named under the field: the ones
+        // in the list, and the ones just typed that couldn't be kept in it (cssSafe).
+        const note = make("div", "lume-set-warning", row);
+        note.id = "lume-set-warning";
+        note.setAttribute("role", "status");
+        control.setAttribute("aria-describedby", note.id);
+        const split = (text) => text.split(/[,\n]+/).map((item) => item.trim()).filter(Boolean);
+        const notSites = (items) =>
+          items.filter((item) => {
+            const site = tabSleeper.siteOf(item);
+            // (Firefox takes a quote or a bracket in a site's name; cssSafe doesn't)
+            return !site || CSS_BREAKING.test(site);
+          });
+        // (those just typed, for as long as the list is as this field saved it: changed since,
+        // from another window say, they went on being named after they were gone)
+        let typed = [];
+        let savedAs = null;
+        flagSites = (value) => {
+          if (value !== savedAs) {
+            typed = [];
+          }
+          const wrong = [...new Set([...notSites(split(value)), ...typed])];
+          note.hidden = !wrong.length;
+          note.textContent = `${wrong.length === 1 ? "Not a site, so it does" : "Not sites, so they do"} nothing: ${wrong.join(", ")}`;
+          setAttr(control, "aria-invalid", wrong.length ? "true" : null);
+        };
         control.addEventListener("change", () => {
-          const items = control.value.split(/[,\n]+/).map((item) => item.trim()).filter(Boolean);
+          const items = split(control.value);
+          typed = notSites(items);
           control.value = items.join(", ");
           writeSetting(list, entry.property, control.value);
+          // (read back: what can't be kept is taken out as it's saved)
+          savedAs = Services.prefs.getStringPref(entry.property, "");
+          flagSites(savedAs);
         });
       } else if (entry.type === "string") {
         control = make("input", "lume-set-field", row);
@@ -23776,7 +23879,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       // (found by its short name and detail, and by its full label too)
       // (and the new ones by "new")
       const words = `${name} ${detail} ${entry.label} ${entry.description || ""} ${section.el.firstChild.textContent} ${heading?.label || ""}${isNew ? " new" : ""}`.toLowerCase();
-      const one = { entry, row, control, words };
+      const one = { entry, row, control, words, flagSites };
       rows.push(one);
       section.rows.push(one);
       heading?.rows.push(one);
@@ -23824,6 +23927,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         if (document.activeElement !== one.control) {
           one.control.value = value ?? "";
         }
+        one.flagSites?.(value ?? "");
       }
       show();
       fillModels();
@@ -23939,6 +24043,8 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       }
       overlay.setAttribute("closing", "");
       window.removeEventListener("keydown", onKey, true);
+      // (left on, it kept every panel ever opened in memory till the window closed)
+      window.removeEventListener("unload", close);
       lit.disconnect();
       spotted.disconnect();
       if (seenNow.size) {
@@ -23952,12 +24058,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         Services.prefs.removeObserver(property, onPref);
       }
       Services.obs.removeObserver(onKeySaved, apiKeys().CHANGED);
-      setTimeout(() => {
-        try {
-          overlay.hidePopover?.();
-        } catch (err) {}
-        overlay.remove();
-      }, 260);
+      setTimeout(() => removeSettingsPanel(overlay), 260);
       gBrowser.selectedBrowser?.focus();
     };
     window.addEventListener("keydown", onKey, true);
@@ -23967,7 +24068,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         close();
       }
     });
-    window.addEventListener("unload", close, { once: true });
+    window.addEventListener("unload", close);
 
     document.documentElement.appendChild(overlay);
     try {
@@ -24013,7 +24114,6 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
 
   const tabSleeper = (() => {
     const PREF = "lume.sleeper.";
-    const ZEN_EXCLUDED_PREF = "zen.tab-unloader.excluded-urls";
     const PROTECTED = "data-lume-sleeper-protected";
     const PROTECTED_SS_KEY = "lume-sleeper-protected";
     const RUNNING = "data-lume-sleeper";
@@ -24065,14 +24165,6 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     function stringPref(name, fallback = "") {
       try {
         return Services.prefs.getStringPref(PREF + name, fallback);
-      } catch {
-        return fallback;
-      }
-    }
-
-    function rawStringPref(fullName, fallback = "") {
-      try {
-        return Services.prefs.getStringPref(fullName, fallback);
       } catch {
         return fallback;
       }
@@ -24777,32 +24869,31 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
 
     function getCompiledWhitelist() {
       const ownRaw = stringPref("whitelist");
-      const respectZen = boolPref("respect-zen-excluded", true);
-      const zenRaw = respectZen ? rawStringPref(ZEN_EXCLUDED_PREF) : "";
-      if (
-        whitelistCache &&
-        whitelistCache.ownRaw === ownRaw &&
-        whitelistCache.respectZen === respectZen &&
-        whitelistCache.zenRaw === zenRaw
-      ) {
-        return whitelistCache;
+      if (whitelistCache?.ownRaw !== ownRaw) {
+        whitelistCache = { ownRaw, ownRules: parseWhitelistRules(ownRaw) };
       }
-      whitelistCache = {
-        ownRaw,
-        respectZen,
-        zenRaw,
-        ownRules: parseWhitelistRules(ownRaw),
-        zenRules: respectZen ? parseWhitelistRules(zenRaw) : [],
-      };
       return whitelistCache;
     }
 
     function findWhitelistMatch(hostname, compiled = getCompiledWhitelist()) {
-      const own = matchWhitelistRules(hostname, compiled.ownRules);
-      if (own) return { source: "own", rule: own };
-      const zen = matchWhitelistRules(hostname, compiled.zenRules);
-      if (zen) return { source: "zen", rule: zen };
-      return null;
+      return matchWhitelistRules(hostname, compiled.ownRules);
+    }
+
+    // Zen's own tab unloader is gone, and with it the list of sites it left alone, which the
+    // sleeper read too. One still saved from then is added to the sleeper's own list, once.
+    function takeInZenList() {
+      if (boolPref("zen-list-taken-in", false)) return;
+      Services.prefs.setBoolPref(PREF + "zen-list-taken-in", true);
+      if (!boolPref("respect-zen-excluded", true)) return;
+      const own = stringPref("whitelist");
+      const listed = new Set(parseWhitelistRules(own).map(rule => rule.raw));
+      const sites = parseWhitelistRules(Services.prefs.getStringPref("zen.tab-unloader.excluded-urls", ""))
+        .map(rule => rule.raw)
+        .filter(site => !listed.has(site));
+      if (sites.length) {
+        const kept = own.split(/[,\n]+/).map(entry => entry.trim()).filter(Boolean);
+        Services.prefs.setStringPref(PREF + "whitelist", [...kept, ...sites].join(", "));
+      }
     }
 
     function readEvalConfig() {
@@ -25585,14 +25676,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       if (name === PREF + "sweep-interval" && startupSettled) resetTimer();
       if (name === PREF + "dim-unloaded") updateDimming();
       if (name === PREF + "debug") debugEnabled = null;
-      if (name === PREF + "whitelist" || name === PREF + "respect-zen-excluded") {
-        whitelistCache = null;
-      }
-    }
-
-    function onZenExcludedPrefChanged() {
-      prefVersion++;
-      whitelistCache = null;
+      if (name === PREF + "whitelist") whitelistCache = null;
     }
 
     function getTabStatusLabel(tab, windows = null) {
@@ -25737,6 +25821,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       running = true;
       const myRun = ++run;
       root.setAttribute(RUNNING, "");
+      takeInZenList();
 
       const now = Date.now();
       const others = otherWindows();
@@ -25808,7 +25893,6 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
 
       attachWorkspaceListener();
       Services.prefs.addObserver(PREF, onPrefChanged);
-      Services.prefs.addObserver(ZEN_EXCLUDED_PREF, onZenExcludedPrefChanged);
 
       window.lumeSleeperStatus = getTabStatusLabel;
       updateDimming();
@@ -25853,7 +25937,6 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       gapIntervalMs = 0;
       hadOtherWindows = false;
       Services.prefs.removeObserver(PREF, onPrefChanged);
-      Services.prefs.removeObserver(ZEN_EXCLUDED_PREF, onZenExcludedPrefChanged);
       gBrowser.tabContainer?.removeEventListener("TabSelect", rememberSelection);
       gBrowser.tabContainer?.removeEventListener("TabOpen", onTabOpen);
       gBrowser.tabContainer?.removeEventListener("TabClose", onTabClose);
@@ -25907,7 +25990,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     // The tab menu's whitelist item adds or removes the tab's own host.
     function toggleWhitelist(hostname) {
       const match = findWhitelistMatch(hostname);
-      if (match && !(match.source === "own" && !match.rule.isWildcard)) return;
+      if (match?.isWildcard) return;
       Services.prefs.setStringPref(
         PREF + "whitelist",
         updateWhitelistString(stringPref("whitelist"), hostname, match ? "remove" : "add")
@@ -25948,6 +26031,31 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     let items = null;
 
     const contextTab = () => window.TabContextMenu?.contextTab ?? null;
+    // every selected tab, when the one clicked is among them
+    const contextTabs = () => window.TabContextMenu?.contextTabs ?? [contextTab()].filter(Boolean);
+    const protectable = () => contextTabs().filter((tab) => !tabSleeper.isPlaceholderOrGlance(tab));
+
+    // What the whitelist item does for those tabs' sites: adds the ones not covered yet or,
+    // with none left to add, takes out the ones listed by name.
+    const whitelistChange = (windows) => {
+      const sites = [...new Set(contextTabs().map((tab) => tabSleeper.hostnameOf(tab, windows)).filter(Boolean))];
+      const add = sites.filter((site) => !tabSleeper.whitelistMatch(site));
+      const remove = sites.filter((site) => tabSleeper.whitelistMatch(site)?.isWildcard === false);
+      return { sites, add, remove };
+    };
+    const whitelistLabel = ({ sites, add, remove }) => {
+      const named = (list) => (list.length === 1 ? list[0] : `${list.length} Domains`);
+      if (!sites.length) {
+        return "Whitelist Domain (unavailable)";
+      }
+      if (add.length) {
+        return `Whitelist ${named(add)}`;
+      }
+      if (remove.length) {
+        return `Remove ${named(remove)} from Whitelist`;
+      }
+      return `Whitelisted by ${tabSleeper.whitelistMatch(sites[0]).raw}`;
+    };
 
     const updateLabel = () => {
       menu?.setAttribute("label", tabSleeper.isPaused() ? "Tab Sleeper (Paused)" : "Tab Sleeper");
@@ -25966,25 +26074,19 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       const tab = contextTab();
       const others = tabSleeper.otherWindows();
       items.status.setAttribute("label", tabSleeper.statusOf(tab, others));
-      items.protect.disabled = !tab || tabSleeper.isPlaceholderOrGlance(tab);
+      const tabs = protectable();
+      items.protect.disabled = !tabs.length;
+      items.protect.setAttribute("label", `Protect ${tabs.length > 1 ? `${tabs.length} Tabs` : "Tab"} from Auto-Unload`);
       // Presence, not value: menuitem[checked] > .menu-icon draws the tick for checked="false" too.
-      items.protect.toggleAttribute("checked", tabSleeper.isProtectedTab(tab, { mutate: false, windows: others }));
+      items.protect.toggleAttribute(
+        "checked",
+        !!tabs.length && tabs.every((one) => tabSleeper.isProtectedTab(one, { mutate: false, windows: others }))
+      );
       items.pause.toggleAttribute("checked", tabSleeper.isPaused());
 
-      const hostname = tab ? tabSleeper.hostnameOf(tab, others) : null;
-      const match = hostname ? tabSleeper.whitelistMatch(hostname) : null;
-      const own = match?.source === "own" && !match.rule.isWildcard;
-      items.whitelist.disabled = !hostname || (!!match && !own);
-      items.whitelist.setAttribute(
-        "label",
-        !hostname
-          ? "Whitelist Domain (unavailable)"
-          : own
-            ? `Remove ${hostname} from Whitelist`
-            : match
-              ? `${match.source === "zen" ? "Excluded by Zen" : "Whitelisted by"} ${match.rule.raw}`
-              : `Whitelist ${hostname}`
-      );
+      const change = whitelistChange(others);
+      items.whitelist.disabled = !change.add.length && !change.remove.length;
+      items.whitelist.setAttribute("label", whitelistLabel(change));
     };
 
     const item = (popup, id, label, command, type) => {
@@ -26020,18 +26122,18 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         "protect",
         "Protect Tab from Auto-Unload",
         () => {
-          const tab = contextTab();
-          if (tab) {
-            tabSleeper.setTabProtected(tab, !tabSleeper.isProtectedTab(tab));
+          const tabs = protectable();
+          const protect = !tabs.every((tab) => tabSleeper.isProtectedTab(tab));
+          for (const tab of tabs) {
+            tabSleeper.setTabProtected(tab, protect);
           }
         },
         "checkbox"
       );
       const whitelist = item(popup, "whitelist", "Whitelist Domain", () => {
-        const tab = contextTab();
-        const hostname = tab && tabSleeper.hostnameOf(tab);
-        if (hostname) {
-          tabSleeper.toggleWhitelist(hostname);
+        const { add: adding, remove: removing } = whitelistChange();
+        for (const site of adding.length ? adding : removing) {
+          tabSleeper.toggleWhitelist(site);
         }
       });
       popup.append(document.createXULElement("menuseparator"));
@@ -26467,7 +26569,8 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       }
       tab.toggleAttribute("lume-no-unload", tab.pinned && !tab.hasAttribute("zen-essential") && !canUnload(tab));
     };
-    const markAll = () => gBrowser.tabs.forEach(mark);
+    // (every space's: gBrowser.tabs has only the open one's)
+    const markAll = () => everyTab().forEach(mark);
     for (const type of ["TabOpen", "TabPinned", "TabUnpinned", "TabSelect", "TabAttrModified"]) {
       gBrowser.tabContainer.addEventListener(type, (event) => mark(event.target));
     }
@@ -26601,7 +26704,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     }
     window.addEventListener("dragend", () => setTimeout(soon, 450), true);
 
-    setInterval(update, 1000);
+    everyWhileSeen(update, 1000);
     soon();
   }
 
@@ -26923,8 +27026,8 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     safely("fixSettingsConditions", fixSettingsConditions);
     keepSettingsOutOfCss().catch((err) => noteError("settings: kept out of CSS", err));
 
-    updateColor();
-    updateTitle();
+    safely("updateColor", updateColor);
+    safely("updateTitle", updateTitle);
   }
 
   if (window.gBrowserInit?.delayedStartupFinished) {

@@ -137,7 +137,6 @@
     "lume.sleeper.ignore-private": ["Leave private windows alone", ""],
     "lume.sleeper.persist-protection": ["Remember protected tabs", "Across restarts."],
     "lume.sleeper.whitelist": ["Never sleep these sites", "Domains, separated by commas or new lines. *.notion.so covers its subdomains."],
-    "lume.sleeper.respect-zen-excluded": ["Also use Zen's excluded list", "zen.tab-unloader.excluded-urls, matched by site."],
     "lume.sleeper.dim-unloaded": ["Dim unloaded tabs", "Grey and faint until you open them."],
     "lume.sleeper.force-discard": ["Unload tabs with open dialogs", "May lose unsaved work. Leave-page warnings are still respected."],
     "lume.sleeper.debug": ["Sleeper log", "Writes each check's decisions to the Browser Console."],
@@ -266,14 +265,38 @@
     return { fresh, seen, stamped };
   }
 
+  // (its fade switched off first: hidden or taken out with that still on, Firefox kept the
+  // whole panel in memory)
+  function removeSettingsPanel(overlay) {
+    overlay.style.setProperty("transition", "none", "important");
+    overlay.getBoundingClientRect();
+    try {
+      overlay.hidePopover?.();
+    } catch (err) {}
+    overlay.remove();
+  }
+
+  let settingsOpening = false;
   async function showLumeSettings() {
+    // (asked for twice before the list was read, two panels opened, one over the other)
+    if (settingsOpening) {
+      return;
+    }
     const open = document.getElementById("lume-settings");
     if (open && !open.hasAttribute("closing")) {
       return;
     }
     // (one still fading out goes at once: opened again then, nothing opened)
-    open?.remove();
-    const list = await loadSettingsList();
+    if (open) {
+      removeSettingsPanel(open);
+    }
+    let list;
+    settingsOpening = true;
+    try {
+      list = await loadSettingsList();
+    } finally {
+      settingsOpening = false;
+    }
     const platform = { macosx: "macos", win: "windows" }[AppConstants.platform] || "linux";
     let values = settingValues(list);
     const news = newSettings(list);
@@ -394,6 +417,7 @@
         make("div", "lume-set-desc", text, detail);
       }
       let control;
+      let flagSites = null;
       if (entry.type === "checkbox") {
         control = make("button", "lume-set-switch", row);
         control.type = "button";
@@ -430,10 +454,40 @@
         control.rows = 3;
         control.placeholder = entry.placeholder || "";
         control.spellcheck = false;
+        // Entries that name no site do nothing, so they're named under the field: the ones
+        // in the list, and the ones just typed that couldn't be kept in it (cssSafe).
+        const note = make("div", "lume-set-warning", row);
+        note.id = "lume-set-warning";
+        note.setAttribute("role", "status");
+        control.setAttribute("aria-describedby", note.id);
+        const split = (text) => text.split(/[,\n]+/).map((item) => item.trim()).filter(Boolean);
+        const notSites = (items) =>
+          items.filter((item) => {
+            const site = tabSleeper.siteOf(item);
+            // (Firefox takes a quote or a bracket in a site's name; cssSafe doesn't)
+            return !site || CSS_BREAKING.test(site);
+          });
+        // (those just typed, for as long as the list is as this field saved it: changed since,
+        // from another window say, they went on being named after they were gone)
+        let typed = [];
+        let savedAs = null;
+        flagSites = (value) => {
+          if (value !== savedAs) {
+            typed = [];
+          }
+          const wrong = [...new Set([...notSites(split(value)), ...typed])];
+          note.hidden = !wrong.length;
+          note.textContent = `${wrong.length === 1 ? "Not a site, so it does" : "Not sites, so they do"} nothing: ${wrong.join(", ")}`;
+          setAttr(control, "aria-invalid", wrong.length ? "true" : null);
+        };
         control.addEventListener("change", () => {
-          const items = control.value.split(/[,\n]+/).map((item) => item.trim()).filter(Boolean);
+          const items = split(control.value);
+          typed = notSites(items);
           control.value = items.join(", ");
           writeSetting(list, entry.property, control.value);
+          // (read back: what can't be kept is taken out as it's saved)
+          savedAs = Services.prefs.getStringPref(entry.property, "");
+          flagSites(savedAs);
         });
       } else if (entry.type === "string") {
         control = make("input", "lume-set-field", row);
@@ -456,7 +510,7 @@
       // (found by its short name and detail, and by its full label too)
       // (and the new ones by "new")
       const words = `${name} ${detail} ${entry.label} ${entry.description || ""} ${section.el.firstChild.textContent} ${heading?.label || ""}${isNew ? " new" : ""}`.toLowerCase();
-      const one = { entry, row, control, words };
+      const one = { entry, row, control, words, flagSites };
       rows.push(one);
       section.rows.push(one);
       heading?.rows.push(one);
@@ -504,6 +558,7 @@
         if (document.activeElement !== one.control) {
           one.control.value = value ?? "";
         }
+        one.flagSites?.(value ?? "");
       }
       show();
       fillModels();
@@ -619,6 +674,8 @@
       }
       overlay.setAttribute("closing", "");
       window.removeEventListener("keydown", onKey, true);
+      // (left on, it kept every panel ever opened in memory till the window closed)
+      window.removeEventListener("unload", close);
       lit.disconnect();
       spotted.disconnect();
       if (seenNow.size) {
@@ -632,12 +689,7 @@
         Services.prefs.removeObserver(property, onPref);
       }
       Services.obs.removeObserver(onKeySaved, apiKeys().CHANGED);
-      setTimeout(() => {
-        try {
-          overlay.hidePopover?.();
-        } catch (err) {}
-        overlay.remove();
-      }, 260);
+      setTimeout(() => removeSettingsPanel(overlay), 260);
       gBrowser.selectedBrowser?.focus();
     };
     window.addEventListener("keydown", onKey, true);
@@ -647,7 +699,7 @@
         close();
       }
     });
-    window.addEventListener("unload", close, { once: true });
+    window.addEventListener("unload", close);
 
     document.documentElement.appendChild(overlay);
     try {

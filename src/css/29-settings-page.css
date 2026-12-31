@@ -9,12 +9,14 @@
   --lume-set-dim: color-mix(in srgb, var(--lume-set-ink) 55%, transparent);
   --lume-set-field: rgba(0, 0, 0, 0.16);
   --lume-set-blue: rgb(10, 132, 255);
+  --lume-set-warn: rgb(255, 179, 64);
   color: var(--lume-set-ink);
   font-size: var(--lume-text-size);
   font-weight: var(--lume-tab-weight);
 
   :root[lume-light] & {
     --lume-set-field: rgba(0, 0, 0, 0.05);
+    --lume-set-warn: rgb(160, 76, 0);
   }
 
   & * {
@@ -391,6 +393,14 @@
     padding: 7px 10px !important;
     line-height: 1.4;
     resize: vertical;
+  }
+
+  /* what in the list isn't a site, named under it */
+  & .lume-set-warning {
+    font-size: 0.88em;
+    line-height: 1.35;
+    color: var(--lume-set-warn);
+    overflow-wrap: anywhere;
   }
 
   & .lume-set-none {

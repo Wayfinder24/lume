@@ -106,6 +106,14 @@
   // Entries are [kind, id, seconds, title]. In the address:
   // #~colour,kind:id@seconds;title,...
   function multiviewEntries(spec) {
+    // (a stray % in an address typed or edited by hand threw, and none of its videos were read)
+    const decoded = (text) => {
+      try {
+        return decodeURIComponent(text);
+      } catch (err) {
+        return text;
+      }
+    };
     const hash = (spec.split("#")[1] || "").trim();
     return hash
       .split(",")
@@ -114,7 +122,7 @@
         const [body, title] = item.split(";");
         const [head, at] = body.split("@");
         const [kind, id] = head.split(":");
-        return kind && id ? [kind, decodeURIComponent(id), Number(at) || 0, title ? decodeURIComponent(title) : ""] : null;
+        return kind && id ? [kind, decoded(id), Number(at) || 0, title ? decoded(title) : ""] : null;
       })
       .filter(Boolean);
   }
@@ -244,7 +252,7 @@
 
   // "Add to Multiview", or once it holds four, "Replace in Multiview" with
   // the four videos to choose from.
-  function attachMultiviewMenu(menu, anchor, idPrefix, readEntry) {
+  function attachMultiviewMenu(menu, place, idPrefix, readEntry) {
     let pending = null;
     const item = document.createXULElement("menuitem");
     item.id = `${idPrefix}-multiview`;
@@ -259,11 +267,7 @@
     const replacePopup = document.createXULElement("menupopup");
     replaceMenu.appendChild(replacePopup);
 
-    if (anchor) {
-      anchor.after(item, replaceMenu);
-    } else {
-      menu.append(item, replaceMenu);
-    }
+    place(item, replaceMenu);
 
     menu.addEventListener("popupshowing", (event) => {
       if (event.target !== menu) {
@@ -296,7 +300,9 @@
     // own menu first; right-click again for this one.)
     const pageMenu = document.getElementById("contentAreaContextMenu");
     if (pageMenu) {
-      attachMultiviewMenu(pageMenu, document.getElementById("context-video-pictureinpicture"), "lume-context", () => {
+      const anchor = document.getElementById("context-video-pictureinpicture");
+      const place = (...items) => (anchor ? anchor.after(...items) : pageMenu.append(...items));
+      attachMultiviewMenu(pageMenu, place, "lume-context", () => {
         const context = window.gContextMenu;
         if (!enabled() || !context || context.isTextSelected || context.onLink || context.onImage) {
           return null;
@@ -327,8 +333,8 @@
     // Right-clicking a tab
     const tabMenu = document.getElementById("tabContextMenu");
     if (tabMenu) {
-      const anchor = document.getElementById("context_duplicateTab") || document.getElementById("context_reloadTab");
-      attachMultiviewMenu(tabMenu, anchor, "lume-tab", () => {
+      const anchor = () => document.getElementById("context_duplicateTab") || document.getElementById("context_reloadTab");
+      attachMultiviewMenu(tabMenu, (...items) => placeInTabMenu(tabMenu, anchor, ...items), "lume-tab", () => {
         const entry = enabled() && tabMultiviewEntry(window.TabContextMenu?.contextTab);
         return entry && entry[0] !== "file" ? entry : null;
       });
