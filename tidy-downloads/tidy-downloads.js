@@ -279,30 +279,56 @@ Instructions:
   }
 
   // ---------- what the file came from
+  // The page the download was started from ("" if there was none)
+  function pageAddress(download) {
+    const info = download.source?.referrerInfo;
+    try {
+      return (info instanceof Ci.nsIReferrerInfo ? info.originalReferrer?.spec : info) || "";
+    } catch (err) {
+      return "";
+    }
+  }
+
+  // The tab still showing that page (or the file itself), in any space of any window.
+  // Never just the tab in front, which can be any page at all, and never a private one.
+  function sourceTab(addresses) {
+    const bare = (spec) => String(spec || "").split("#")[0];
+    const wanted = new Set(addresses.map(bare).filter(Boolean));
+    for (const win of Services.wm.getEnumerator("navigator:browser")) {
+      if (win.closed || !win.gBrowser || win.PrivateBrowsingUtils?.isWindowPrivate(win)) {
+        continue;
+      }
+      const tabs = [...(win.gZenWorkspaces?.allStoredTabs || []), ...win.gBrowser.tabs];
+      const found = tabs.find((tab) => wanted.has(bare(tab.linkedBrowser?.currentURI?.spec)));
+      if (found) {
+        return found;
+      }
+    }
+    return null;
+  }
+
   function pageContext(download, filename) {
     const source = download.source?.url || "";
-    const referrer = download.source?.referrer || "";
+    const referrer = pageAddress(download);
     let domain = "unknown";
     try {
       domain = new URL(source).hostname || "unknown";
     } catch (err) {
       // (a data: or blob: download)
     }
-    // (the tab it came from, or the one in front, where it was just saved)
-    const tab = gBrowser.tabs.find((t) => [source, referrer].includes(t.linkedBrowser?.currentURI?.spec)) || gBrowser.selectedTab;
-    let title = tab?.label || "unknown";
+    let title = sourceTab([referrer, source])?.label || "unknown";
     // The page's address, which on many sites says what's on it
-    // (pexels.com/photo/black-dog-on-road-3408744): without its query
+    // (pexels.com/photo/black-dog-on-road-3408744): without its query. Only a web
+    // address: a data: one is the file itself, a file: one a folder of yours
     let page = "unknown";
-    try {
-      const url = new URL(referrer || tab?.linkedBrowser?.currentURI?.spec || source);
+    const web = [referrer, source].find((spec) => /^https?:/i.test(spec));
+    if (web) {
+      const url = new URL(web);
       page = `${url.hostname}${url.pathname}`.replace(/\/+$/, "");
-    } catch (err) {
-      // (no address)
     }
     let header = "unknown";
     // from a search engine's images, the search is what names the file
-    for (const spec of [referrer, source, gBrowser.selectedBrowser?.currentURI?.spec]) {
+    for (const spec of [referrer, source]) {
       try {
         const url = new URL(spec);
         if (!/google|duckduckgo|bing|yahoo|yandex/i.test(url.hostname)) {
@@ -715,6 +741,11 @@ Instructions:
 
   // ---------- watching downloads: only those that finish from now on
   async function start() {
+    // (a private window has no part in it: its own downloads are left alone, and it
+    // shouldn't claim another window's)
+    if (window.PrivateBrowsingUtils?.isWindowPrivate(window)) {
+      return;
+    }
     const list = await lazy.Downloads.getList(lazy.Downloads.ALL);
     let booting = true;
     const view = {

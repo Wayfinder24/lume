@@ -124,6 +124,7 @@ Open **Lume Settings** from the **⋯** menu, or find them under Lume in Sine. A
 
 - Lume is tested on macOS, Windows and Linux, and looks its best in dark mode.
 - Other mods may conflict. If something looks off, turn them off and add them back one at a time.
+- **Rename downloads with AI** is off by default. Turned on, it sends the AI service you chose the finished file's name and site, the title and address of the page it came from (with the search words, if that's a search), and a small copy if it's a picture. Downloads from private windows are never sent.
 
 <details>
 <summary>Animations not moving?</summary>
