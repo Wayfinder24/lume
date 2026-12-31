@@ -553,9 +553,11 @@
     safely("neverShowScheme", neverShowScheme);
     safely("dressLibrary", dressLibrary);
     safely("clearLibraryBadgeSoon", clearLibraryBadgeSoon);
+    safely("keepApiKeys", keepApiKeys);
     safely("loadTidyDownloads", loadTidyDownloads);
     safely("watchLiquidGlass", watchLiquidGlass);
     safely("fixSettingsConditions", fixSettingsConditions);
+    keepSettingsOutOfCss().catch((err) => noteError("settings: kept out of CSS", err));
 
     updateColor();
     updateTitle();

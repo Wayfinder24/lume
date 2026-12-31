@@ -720,6 +720,8 @@
           rule = rule.slice(2);
         }
       } else {
+        // (only the site counts, so the * of github.com/* is no reason to turn it down)
+        rule = rule.split(/[/?#]/)[0];
         if (rule.startsWith("*.")) {
           isWildcard = true;
           rule = rule.slice(2);
@@ -728,7 +730,7 @@
         // Bare IPv6 literals (e.g. ::1, fe80::1) contain multiple colons and need brackets for URL().
         const colonCount = (rule.match(/:/g) || []).length;
         const candidate =
-          !rule.startsWith("[") && colonCount >= 2 ? `[${rule.split(/[/?#]/)[0]}]` : rule;
+          !rule.startsWith("[") && colonCount >= 2 ? `[${rule}]` : rule;
         try {
           rule = new URL("http://" + candidate).hostname.toLowerCase();
         } catch {
@@ -1923,6 +1925,7 @@
       statusOf: getTabStatusLabel,
       hostnameOf: hostnameOfTab,
       whitelistMatch: hostname => findWhitelistMatch(hostname),
+      siteOf: entry => normalizeWhitelistRule(entry)?.raw,
       toggleWhitelist,
       debug,
     };

@@ -17,3 +17,41 @@
     }
   }
 
+  // ---------- The AI services' API keys (actors/LumeApiKeys.sys.mjs), kept with Firefox's saved
+  // passwords. Run with renaming off too: a key saved before is moved out of its setting
+  const apiKeys = () => ChromeUtils.importESModule("chrome://sine/content/lume/actors/LumeApiKeys.sys.mjs").LumeApiKeys;
+
+  function keepApiKeys() {
+    window.lumeApiKeys = apiKeys();
+    window.lumeApiKeys.start();
+  }
+
+  // A key's field in settings (Lume's, 28u, and Sine's, 28n): shows the saved key, unless
+  // it's being typed
+  async function fillKeyField(input, property) {
+    const key = await apiKeys().read(property);
+    if (input.ownerDocument.activeElement !== input) {
+      input.value = key ?? "";
+    }
+    input.placeholder = key === null ? "Locked by your primary password" : input.dataset.lumePlaceholder;
+  }
+
+  function keepKeyField(input, property) {
+    input.dataset.lumePlaceholder = input.placeholder;
+    const fill = () => fillKeyField(input, property).catch((err) => noteError("settings: API key", err));
+    // (caught on its way in: Sine's own listener would put the key in the setting)
+    input.addEventListener(
+      "change",
+      (event) => {
+        event.stopImmediatePropagation();
+        apiKeys()
+          .save(property, input.value)
+          .catch((err) => {
+            noteError("settings: save API key", err);
+            fill();
+          });
+      },
+      true
+    );
+    fill();
+  }

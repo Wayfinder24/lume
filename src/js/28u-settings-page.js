@@ -63,6 +63,43 @@
     }
   }
 
+  // Sine writes every text setting as it stands into the CSS of each new window (a variable
+  // nothing uses), where a } or ; ended the variable and the rest was read as CSS. So a
+  // text setting never holds what could: in a list, such an entry is cut down to its site, or
+  // dropped if it's none; elsewhere the character is written as %7D, as addresses are.
+  const CSS_BREAKING = /[;{}"'\\()]|\/\*/;
+  function cssSafe(entry, value) {
+    if (entry.input === "list") {
+      const items = value.split(/[,\n]+/).map((item) => item.trim());
+      if (!items.some((item) => CSS_BREAKING.test(item))) {
+        return value;
+      }
+      return items
+        .map((item) => (CSS_BREAKING.test(item) ? tabSleeper.siteOf(item) : item))
+        .filter((item) => item && !CSS_BREAKING.test(item))
+        .join(", ");
+    }
+    return value.trim().replace(new RegExp(CSS_BREAKING, "g"), (found) =>
+      [...found].map((char) => (char === "/" ? char : `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`)).join("")
+    );
+  }
+
+  // (wherever it's set from: here, Sine's list, the tab menu, about:config)
+  async function keepSettingsOutOfCss() {
+    const texts = (await loadSettingsList()).filter((entry) => entry.type === "string" && !apiKeys().handles(entry.property));
+    const tidy = () => {
+      for (const entry of texts) {
+        const value = Services.prefs.getStringPref(entry.property, "");
+        const safe = cssSafe(entry, value);
+        if (safe !== value) {
+          Services.prefs.setStringPref(entry.property, safe);
+        }
+      }
+    };
+    tidy();
+    watchPrefs(texts.map((entry) => entry.property), tidy);
+  }
+
   // Short names for the panel, each with its detail in grey under it (Sine's list keeps the
   // full labels). A setting not named here splits its own label: what's in brackets goes
   // grey.
@@ -405,9 +442,11 @@
         control.placeholder = entry.placeholder || "";
         control.spellcheck = false;
         control.setAttribute("autocomplete", "off");
-        control.addEventListener("change", () => writeSetting(list, entry.property, control.value));
         if (control.type === "password") {
           addKeyToggle(control, name);
+          keepKeyField(control, entry.property);
+        } else {
+          control.addEventListener("change", () => writeSetting(list, entry.property, control.value));
         }
       } else {
         row.remove();
@@ -449,6 +488,10 @@
       values = settingValues(list);
       for (const one of rows) {
         const value = values[one.entry.property];
+        if (one.control.dataset.lumeKey) {
+          // (an API key isn't in its setting: see onKeySaved)
+          continue;
+        }
         if (one.entry.type === "checkbox") {
           one.control.setAttribute("aria-checked", String(!!value));
           continue;
@@ -544,6 +587,14 @@
     for (const property of watched) {
       Services.prefs.addObserver(property, onPref);
     }
+    const onKeySaved = (_subject, _topic, property) => {
+      const one = rows.find((row) => row.entry.property === property);
+      if (one) {
+        fillKeyField(one.control, property).catch((err) => noteError("settings page: API key", err));
+        fillModels();
+      }
+    };
+    Services.obs.addObserver(onKeySaved, apiKeys().CHANGED);
 
     // ---------- closing: the ✕, Esc (which first clears a search) or a click outside the card
     const onKey = (event) => {
@@ -580,6 +631,7 @@
       for (const property of watched) {
         Services.prefs.removeObserver(property, onPref);
       }
+      Services.obs.removeObserver(onKeySaved, apiKeys().CHANGED);
       setTimeout(() => {
         try {
           overlay.hidePopover?.();
