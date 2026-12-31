@@ -42,6 +42,38 @@
     });
   }
 
+  // What Lume saves about the pages you visit (a site's colour, a page's picture) follows the browsing
+  // history. Nothing's saved while Firefox keeps no history, or is set to clear it on
+  // closing: that runs once the windows are gone, too late for Lume to tidy up after.
+  const HISTORY_KEPT_PREF = "places.history.enabled";
+  const CLEAR_ON_CLOSE_PREF = "privacy.sanitize.sanitizeOnShutdown";
+  const CLEAR_HISTORY_ON_CLOSE_PREF = "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads";
+  function historyKept() {
+    const on = (name, fallback) => Services.prefs.getBoolPref(name, fallback);
+    return on(HISTORY_KEPT_PREF, true) && !(on(CLEAR_ON_CLOSE_PREF, false) && on(CLEAR_HISTORY_ON_CLOSE_PREF, true));
+  }
+  const visitsKept = () => !window.PrivateBrowsingUtils?.isWindowPrivate(window) && historyKept();
+
+  // The history cleared, all of it or the last hour or one site: Lume doesn't note when a
+  // page was seen, so what it saved goes altogether (it's saved again as you browse).
+  // It goes too as history stops being kept.
+  function onHistoryCleared(fn) {
+    const topics = ["browser:purge-session-history", "browser:purge-session-history-for-domain"];
+    for (const topic of topics) {
+      Services.obs.addObserver(fn, topic);
+    }
+    window.addEventListener("unload", () => {
+      for (const topic of topics) {
+        Services.obs.removeObserver(fn, topic);
+      }
+    });
+    watchPrefs([HISTORY_KEPT_PREF, CLEAR_ON_CLOSE_PREF, CLEAR_HISTORY_ON_CLOSE_PREF], () => {
+      if (!historyKept()) {
+        fn();
+      }
+    });
+  }
+
   // an attribute or style property set to a value, or (null) removed
   function setAttr(el, name, value) {
     if (value == null) {
@@ -689,12 +721,33 @@
     while (colors.size > SITE_COLORS_MAX) {
       colors.delete(colors.keys().next().value);
     }
-    if (!siteColorsSaveTimer) {
+    // (in a private window they're only remembered until it closes)
+    if (!siteColorsSaveTimer && visitsKept()) {
       siteColorsSaveTimer = setTimeout(() => {
         siteColorsSaveTimer = null;
-        Services.prefs.setStringPref(SITE_COLORS_PREF, JSON.stringify(Object.fromEntries(siteColors)));
+        if (visitsKept()) {
+          Services.prefs.setStringPref(SITE_COLORS_PREF, JSON.stringify(Object.fromEntries(siteColors)));
+        }
       }, 20000);
     }
+  }
+
+  function forgetSiteColors() {
+    clearTimeout(siteColorsSaveTimer);
+    siteColorsSaveTimer = null;
+    siteColors = new Map();
+    Services.prefs.clearUserPref(SITE_COLORS_PREF);
+  }
+
+  // Up to 3.1.0 sites visited in private windows were saved with the rest, and nothing
+  // tells them apart: the saved colours go once
+  const SITE_COLORS_CLEANED_PREF = "lume.siteColors.cleaned";
+  function tidySiteColors() {
+    if (!historyKept() || !Services.prefs.getBoolPref(SITE_COLORS_CLEANED_PREF, false)) {
+      forgetSiteColors();
+      Services.prefs.setBoolPref(SITE_COLORS_CLEANED_PREF, true);
+    }
+    onHistoryCleared(forgetSiteColors);
   }
 
   function rememberedSiteColor(browser) {
@@ -10539,6 +10592,10 @@
 
   const splitEssentialsOn = () => Services.prefs.getBoolPref(SPLIT_PREF, true);
 
+  // gBrowser.tabs covers only the space you're in and its essentials. A split
+  // can be open in another space, so every space's tabs are looked through.
+  const everyTab = () => [...new Set([...(window.gZenWorkspaces?.allStoredTabs || []), ...gBrowser.tabs])];
+
   function sessionValue(tab, key) {
     try {
       return window.SessionStore?.getCustomTabValue(tab, key) || "";
@@ -10578,11 +10635,11 @@
     setSessionValue(tab, SPLIT_DATA, data ? JSON.stringify(data) : "");
   }
 
-  const splitEssentials = () => gBrowser.tabs.filter((tab) => splitDataOf(tab));
+  const splitEssentials = () => everyTab().filter((tab) => splitDataOf(tab));
 
   function pairOf(id) {
     const pair = {};
-    for (const tab of gBrowser.tabs) {
+    for (const tab of everyTab()) {
       if (!tab.closing && tab.getAttribute(SPLIT_OF) === id) {
         pair[tab.getAttribute(SPLIT_SIDE) === "b" ? "b" : "a"] = tab;
       }
@@ -11076,7 +11133,7 @@
   function clearDeadRows() {
     for (const row of goneEssentials) {
       // removed without animation, so one still showing after that is dead
-      if (row.closing || !row.isConnected || !gBrowser.tabs.includes(row)) {
+      if (row.closing || !row.isConnected || !everyTab().includes(row)) {
         goneEssentials.delete(row);
         if (row.isConnected) {
           row.remove();
@@ -11158,7 +11215,7 @@
     // and after any drag, or on switching tabs, anything missed is tidied.
     const sweepReleased = () => {
       clearDeadRows();
-      for (const tab of gBrowser.tabs) {
+      for (const tab of everyTab()) {
         if (tab.lumeSplit?.id && !tab.closing && !tab.hasAttribute("zen-essential")) {
           splitBackToList(tab);
         }
@@ -11232,7 +11289,7 @@
     const restore = () => {
       const on = splitEssentialsOn();
       const ids = new Set();
-      for (const tab of gBrowser.tabs) {
+      for (const tab of everyTab()) {
         const data = splitDataOf(tab);
         if (data && on) {
           ids.add(data.id);
@@ -11241,16 +11298,37 @@
         }
         drawSplitTile(tab);
       }
-      for (const tab of gBrowser.tabs) {
+      // Lume 3.1.0 could open a second split of the same essential in another space,
+      // hidden there with no way to it: one stays the essential's (the space you're in
+      // comes first), and any other is an ordinary split in its space's tab list
+      const pairs = new Map();
+      for (const tab of everyTab()) {
         const id = tab.getAttribute(SPLIT_OF) || sessionValue(tab, SPLIT_OF);
         if (!id) {
           continue;
         }
-        if (ids.has(id)) {
-          tab.setAttribute(SPLIT_OF, id);
-          tab.setAttribute(SPLIT_SIDE, sessionValue(tab, SPLIT_SIDE) || tab.getAttribute(SPLIT_SIDE) || "a");
-        } else {
+        if (!ids.has(id)) {
           untagPairTab(tab);
+          continue;
+        }
+        const side = sessionValue(tab, SPLIT_SIDE) || tab.getAttribute(SPLIT_SIDE) || "a";
+        const space = tab.getAttribute("zen-workspace-id") || "";
+        const spaces = pairs.get(id) || pairs.set(id, new Map()).get(id);
+        const halves = spaces.get(space) || spaces.set(space, []).get(space);
+        halves.push({ tab, side });
+      }
+      for (const [id, spaces] of pairs) {
+        const found = [...spaces.values()];
+        const kept = found.find((halves) => new Set(halves.map(({ side }) => side)).size === 2) || found[0];
+        for (const halves of found) {
+          for (const { tab, side } of halves) {
+            if (halves === kept) {
+              tab.setAttribute(SPLIT_OF, id);
+              tab.setAttribute(SPLIT_SIDE, side);
+            } else {
+              untagPairTab(tab);
+            }
+          }
         }
       }
       syncSplitSelection();
@@ -11751,13 +11829,15 @@
   // A tab that's asleep (as most are after a restart: they load when opened) has no page to
   // picture, so each tab's picture is kept as you leave it, in the profile by its address, and
   // a sleeping tab's card shows the last one. Taken when the browser is idle and saved in the
-  // background, so it never holds up switching tabs; never kept in a private window.
+  // background, so it never holds up switching tabs; never kept in a private window, and
+  // gone with the browsing history (visitsKept, onHistoryCleared: 00-core).
   const PICTURE_DIR = PathUtils.join(PathUtils.profileDir, "lume-page-pictures");
   const PICTURES_KEPT = 400;
   const PICTURE_RESAVE_MS = 60000;
   const pictureFiles = new Set();
   const pictureMemo = new Map();
   const pictureSaved = new Map();
+  let picturesCleared = 0; // (how many times: one being saved meanwhile isn't)
 
   // (a 64-bit hash of the address, without its #part, as the file's name)
   function pictureName(url) {
@@ -11787,10 +11867,24 @@
   const keepsPictureOf = (url) =>
     /^https?:/i.test(url) &&
     Services.prefs.getBoolPref("lume.cards.page-picture", true) &&
-    !window.PrivateBrowsingUtils?.isWindowPrivate(window);
+    visitsKept();
+
+  async function forgetPictures() {
+    picturesCleared++;
+    for (const name of [...pictureMemo.keys()]) {
+      forgetPicture(name);
+    }
+    pictureFiles.clear();
+    pictureSaved.clear();
+    await IOUtils.remove(PICTURE_DIR, { recursive: true, ignoreAbsent: true });
+  }
 
   // the saved pictures, listed once; past PICTURES_KEPT, the oldest go
   async function readPictureList() {
+    if (!historyKept()) {
+      await forgetPictures();
+      return;
+    }
     const files = (await IOUtils.getChildren(PICTURE_DIR, { ignoreAbsent: true })).filter((file) => file.endsWith(".webp"));
     for (const file of files) {
       pictureFiles.add(PathUtils.filename(file));
@@ -11810,14 +11904,24 @@
     if (!keepsPictureOf(url)) {
       return;
     }
+    const cleared = picturesCleared;
     pictureSaved.set(url, Date.now());
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
     if (!blob) {
       return;
     }
     const name = pictureName(url);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
     await IOUtils.makeDirectory(PICTURE_DIR, { ignoreExisting: true });
-    await IOUtils.write(PathUtils.join(PICTURE_DIR, name), new Uint8Array(await blob.arrayBuffer()));
+    // (checked right before the write: files are written and removed in the order asked,
+    // so one asked for before the history was cleared goes with the rest)
+    if (cleared !== picturesCleared) {
+      return;
+    }
+    await IOUtils.write(PathUtils.join(PICTURE_DIR, name), bytes);
+    if (cleared !== picturesCleared) {
+      return;
+    }
     pictureFiles.add(name);
     forgetPicture(name);
   }
@@ -12241,6 +12345,7 @@
     }
     quietZenFolderPopup();
     readPictureList().catch((err) => noteError("hover card: saved pictures", err));
+    onHistoryCleared(() => forgetPictures().catch((err) => noteError("hover card: clear pictures", err)));
     gBrowser.tabContainer.addEventListener("TabSelect", (event) => keepPictureOf(event.detail?.previousTab));
     let card = null;
     let folderCard = null;
@@ -23312,7 +23417,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     "lume.pip.auto-on-tab-switch": ["Auto picture-in-picture", "A playing video pops out as you leave its tab. Firefox's own."],
     "lume.multiview": ["Multiview", "\"Add to Multiview\" on videos and tabs: one tab that grids up videos and streams."],
     "lume.multiview.icon-color": ["Multiview icon colour", ""],
-    "lume.features.tidy-downloads": ["Rename downloads with AI", "Finished downloads get clear names, with an undo. Restart after turning on."],
+    "lume.features.tidy-downloads": ["Rename downloads with AI", "Finished downloads get clear names, with an undo. The AI service is sent the file's name, the title and address of the page it came from and, for a picture, a small copy. Restart after turning on."],
     "extensions.downloads.ai_provider": ["AI service", ""],
     "extensions.downloads.mistral_api_key": ["Mistral API key", ""],
     "extensions.downloads.mistral_model": ["Mistral model", ""],
@@ -26445,6 +26550,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     safely("listLittleZenPages", listLittleZenPages);
     safely("registerScrollActor", registerScrollActor);
     safely("watchScrollInput", watchScrollInput);
+    safely("tidySiteColors", tidySiteColors);
     safely("watchColorDrift", watchColorDrift);
     snapColorForTab(gBrowser.selectedBrowser);
     for (const ms of [50, 800, 2000]) {
@@ -26673,6 +26779,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     safely("watchEdgeGlow", watchEdgeGlow);
     safely("watchExtensionIcons", watchExtensionIcons);
     safely("keepSidebarUnscrolledSideways", keepSidebarUnscrolledSideways);
+    safely("tidySiteColors", tidySiteColors);
     safely("watchColorDrift", watchColorDrift);
     safely("watchPopUpColor", watchPopUpColor);
     safely("addToolbarColorMenuItems", addToolbarColorMenuItems);

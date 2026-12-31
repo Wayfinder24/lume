@@ -1294,7 +1294,7 @@
   },
   {
     "type": "checkbox",
-    "label": "Rename finished downloads with AI, with an undo (restart after turning on)",
+    "label": "Rename finished downloads with AI, with an undo: the service is sent the file's name, its page's title and address, and a small copy of a picture (restart after turning on)",
     "property": "lume.features.tidy-downloads",
     "defaultValue": false
   },

@@ -34,6 +34,38 @@
     });
   }
 
+  // What Lume saves about the pages you visit (a site's colour, a page's picture) follows the browsing
+  // history. Nothing's saved while Firefox keeps no history, or is set to clear it on
+  // closing: that runs once the windows are gone, too late for Lume to tidy up after.
+  const HISTORY_KEPT_PREF = "places.history.enabled";
+  const CLEAR_ON_CLOSE_PREF = "privacy.sanitize.sanitizeOnShutdown";
+  const CLEAR_HISTORY_ON_CLOSE_PREF = "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads";
+  function historyKept() {
+    const on = (name, fallback) => Services.prefs.getBoolPref(name, fallback);
+    return on(HISTORY_KEPT_PREF, true) && !(on(CLEAR_ON_CLOSE_PREF, false) && on(CLEAR_HISTORY_ON_CLOSE_PREF, true));
+  }
+  const visitsKept = () => !window.PrivateBrowsingUtils?.isWindowPrivate(window) && historyKept();
+
+  // The history cleared, all of it or the last hour or one site: Lume doesn't note when a
+  // page was seen, so what it saved goes altogether (it's saved again as you browse).
+  // It goes too as history stops being kept.
+  function onHistoryCleared(fn) {
+    const topics = ["browser:purge-session-history", "browser:purge-session-history-for-domain"];
+    for (const topic of topics) {
+      Services.obs.addObserver(fn, topic);
+    }
+    window.addEventListener("unload", () => {
+      for (const topic of topics) {
+        Services.obs.removeObserver(fn, topic);
+      }
+    });
+    watchPrefs([HISTORY_KEPT_PREF, CLEAR_ON_CLOSE_PREF, CLEAR_HISTORY_ON_CLOSE_PREF], () => {
+      if (!historyKept()) {
+        fn();
+      }
+    });
+  }
+
   // an attribute or style property set to a value, or (null) removed
   function setAttr(el, name, value) {
     if (value == null) {

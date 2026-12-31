@@ -30,6 +30,12 @@
     color: inherit;
   }
 
+  /* (over Firefox's own field colour, which follows the system's theme rather than the
+     space's: black on black in a dark space with a light system) */
+  & :is(input, textarea) {
+    color: inherit !important;
+  }
+
   & :focus-visible {
     outline: 2px solid color-mix(in srgb, var(--lume-set-blue) 70%, transparent);
     outline-offset: 1px;

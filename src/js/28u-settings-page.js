@@ -166,7 +166,7 @@
     "lume.pip.auto-on-tab-switch": ["Auto picture-in-picture", "A playing video pops out as you leave its tab. Firefox's own."],
     "lume.multiview": ["Multiview", "\"Add to Multiview\" on videos and tabs: one tab that grids up videos and streams."],
     "lume.multiview.icon-color": ["Multiview icon colour", ""],
-    "lume.features.tidy-downloads": ["Rename downloads with AI", "Finished downloads get clear names, with an undo. Restart after turning on."],
+    "lume.features.tidy-downloads": ["Rename downloads with AI", "Finished downloads get clear names, with an undo. The AI service is sent the file's name, the title and address of the page it came from and, for a picture, a small copy. Restart after turning on."],
     "extensions.downloads.ai_provider": ["AI service", ""],
     "extensions.downloads.mistral_api_key": ["Mistral API key", ""],
     "extensions.downloads.mistral_model": ["Mistral model", ""],
