@@ -703,7 +703,7 @@
       item.id = "lume-context-split-essential";
       item.setAttribute("label", "Add Split to Essentials");
       item.addEventListener("command", () => addSplitToEssentials(window.TabContextMenu?.contextTab));
-      (document.getElementById("context_zen-add-essential") || menu.lastElementChild)?.after(item);
+      placeInTabMenu(menu, () => document.getElementById("context_zen-add-essential"), item);
       menu.addEventListener("popupshowing", (event) => {
         if (event.target !== menu) {
           return;

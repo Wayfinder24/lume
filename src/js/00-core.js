@@ -34,6 +34,23 @@
     });
   }
 
+  // Lume's items among Firefox's own in the tabs' right-click menu. Firefox sorts that menu as
+  // it opens and gives up, with an error, on an item it doesn't know unless it comes after
+  // all of its own: Lume's wait there, and take their place once it's sorted.
+  function placeInTabMenu(menu, anchor, ...items) {
+    menu.append(...items);
+    menu.addEventListener("popupshowing", (event) => {
+      if (event.target === menu) {
+        anchor()?.after(...items);
+      }
+    });
+    menu.addEventListener("popuphidden", (event) => {
+      if (event.target === menu) {
+        menu.append(...items);
+      }
+    });
+  }
+
   // What Lume saves about the pages you visit (a site's colour, a page's picture) follows the browsing
   // history. Nothing's saved while Firefox keeps no history, or is set to clear it on
   // closing: that runs once the windows are gone, too late for Lume to tidy up after.

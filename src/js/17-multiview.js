@@ -244,7 +244,7 @@
 
   // "Add to Multiview", or once it holds four, "Replace in Multiview" with
   // the four videos to choose from.
-  function attachMultiviewMenu(menu, anchor, idPrefix, readEntry) {
+  function attachMultiviewMenu(menu, place, idPrefix, readEntry) {
     let pending = null;
     const item = document.createXULElement("menuitem");
     item.id = `${idPrefix}-multiview`;
@@ -259,11 +259,7 @@
     const replacePopup = document.createXULElement("menupopup");
     replaceMenu.appendChild(replacePopup);
 
-    if (anchor) {
-      anchor.after(item, replaceMenu);
-    } else {
-      menu.append(item, replaceMenu);
-    }
+    place(item, replaceMenu);
 
     menu.addEventListener("popupshowing", (event) => {
       if (event.target !== menu) {
@@ -296,7 +292,9 @@
     // own menu first; right-click again for this one.)
     const pageMenu = document.getElementById("contentAreaContextMenu");
     if (pageMenu) {
-      attachMultiviewMenu(pageMenu, document.getElementById("context-video-pictureinpicture"), "lume-context", () => {
+      const anchor = document.getElementById("context-video-pictureinpicture");
+      const place = (...items) => (anchor ? anchor.after(...items) : pageMenu.append(...items));
+      attachMultiviewMenu(pageMenu, place, "lume-context", () => {
         const context = window.gContextMenu;
         if (!enabled() || !context || context.isTextSelected || context.onLink || context.onImage) {
           return null;
@@ -327,8 +325,8 @@
     // Right-clicking a tab
     const tabMenu = document.getElementById("tabContextMenu");
     if (tabMenu) {
-      const anchor = document.getElementById("context_duplicateTab") || document.getElementById("context_reloadTab");
-      attachMultiviewMenu(tabMenu, anchor, "lume-tab", () => {
+      const anchor = () => document.getElementById("context_duplicateTab") || document.getElementById("context_reloadTab");
+      attachMultiviewMenu(tabMenu, (...items) => placeInTabMenu(tabMenu, anchor, ...items), "lume-tab", () => {
         const entry = enabled() && tabMultiviewEntry(window.TabContextMenu?.contextTab);
         return entry && entry[0] !== "file" ? entry : null;
       });

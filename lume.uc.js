@@ -42,6 +42,23 @@
     });
   }
 
+  // Lume's items among Firefox's own in the tabs' right-click menu. Firefox sorts that menu as
+  // it opens and gives up, with an error, on an item it doesn't know unless it comes after
+  // all of its own: Lume's wait there, and take their place once it's sorted.
+  function placeInTabMenu(menu, anchor, ...items) {
+    menu.append(...items);
+    menu.addEventListener("popupshowing", (event) => {
+      if (event.target === menu) {
+        anchor()?.after(...items);
+      }
+    });
+    menu.addEventListener("popuphidden", (event) => {
+      if (event.target === menu) {
+        menu.append(...items);
+      }
+    });
+  }
+
   // What Lume saves about the pages you visit (a site's colour, a page's picture) follows the browsing
   // history. Nothing's saved while Firefox keeps no history, or is set to clear it on
   // closing: that runs once the windows are gone, too late for Lume to tidy up after.
@@ -7318,7 +7335,7 @@
 
   // "Add to Multiview", or once it holds four, "Replace in Multiview" with
   // the four videos to choose from.
-  function attachMultiviewMenu(menu, anchor, idPrefix, readEntry) {
+  function attachMultiviewMenu(menu, place, idPrefix, readEntry) {
     let pending = null;
     const item = document.createXULElement("menuitem");
     item.id = `${idPrefix}-multiview`;
@@ -7333,11 +7350,7 @@
     const replacePopup = document.createXULElement("menupopup");
     replaceMenu.appendChild(replacePopup);
 
-    if (anchor) {
-      anchor.after(item, replaceMenu);
-    } else {
-      menu.append(item, replaceMenu);
-    }
+    place(item, replaceMenu);
 
     menu.addEventListener("popupshowing", (event) => {
       if (event.target !== menu) {
@@ -7370,7 +7383,9 @@
     // own menu first; right-click again for this one.)
     const pageMenu = document.getElementById("contentAreaContextMenu");
     if (pageMenu) {
-      attachMultiviewMenu(pageMenu, document.getElementById("context-video-pictureinpicture"), "lume-context", () => {
+      const anchor = document.getElementById("context-video-pictureinpicture");
+      const place = (...items) => (anchor ? anchor.after(...items) : pageMenu.append(...items));
+      attachMultiviewMenu(pageMenu, place, "lume-context", () => {
         const context = window.gContextMenu;
         if (!enabled() || !context || context.isTextSelected || context.onLink || context.onImage) {
           return null;
@@ -7401,8 +7416,8 @@
     // Right-clicking a tab
     const tabMenu = document.getElementById("tabContextMenu");
     if (tabMenu) {
-      const anchor = document.getElementById("context_duplicateTab") || document.getElementById("context_reloadTab");
-      attachMultiviewMenu(tabMenu, anchor, "lume-tab", () => {
+      const anchor = () => document.getElementById("context_duplicateTab") || document.getElementById("context_reloadTab");
+      attachMultiviewMenu(tabMenu, (...items) => placeInTabMenu(tabMenu, anchor, ...items), "lume-tab", () => {
         const entry = enabled() && tabMultiviewEntry(window.TabContextMenu?.contextTab);
         return entry && entry[0] !== "file" ? entry : null;
       });
@@ -11267,7 +11282,7 @@
       item.id = "lume-context-split-essential";
       item.setAttribute("label", "Add Split to Essentials");
       item.addEventListener("command", () => addSplitToEssentials(window.TabContextMenu?.contextTab));
-      (document.getElementById("context_zen-add-essential") || menu.lastElementChild)?.after(item);
+      placeInTabMenu(menu, () => document.getElementById("context_zen-add-essential"), item);
       menu.addEventListener("popupshowing", (event) => {
         if (event.target !== menu) {
           return;
