@@ -143,13 +143,32 @@
     await IOUtils.remove(PICTURE_DIR, { recursive: true, ignoreAbsent: true });
   }
 
+  // (from the folder as it is: another window may have saved one this one doesn't know of)
+  async function forgetPicturesOf(urls) {
+    picturesCleared++;
+    const names = new Set(urls.map(pictureName));
+    for (const name of names) {
+      forgetPicture(name);
+      pictureFiles.delete(name);
+    }
+    const files = await IOUtils.getChildren(PICTURE_DIR, { ignoreAbsent: true });
+    await Promise.all(
+      files.filter((file) => names.has(PathUtils.filename(file))).map((file) => IOUtils.remove(file, { ignoreAbsent: true }))
+    );
+  }
+
   // the saved pictures, listed once; past PICTURES_KEPT, the oldest go
   async function readPictureList() {
     if (!historyKept()) {
       await forgetPictures();
       return;
     }
+    const cleared = picturesCleared;
     const files = (await IOUtils.getChildren(PICTURE_DIR, { ignoreAbsent: true })).filter((file) => file.endsWith(".webp"));
+    if (cleared !== picturesCleared) {
+      await readPictureList(); // (some went while they were being listed)
+      return;
+    }
     for (const file of files) {
       pictureFiles.add(PathUtils.filename(file));
     }
@@ -609,7 +628,11 @@
     }
     quietZenFolderPopup();
     readPictureList().catch((err) => noteError("hover card: saved pictures", err));
-    onHistoryCleared(() => forgetPictures().catch((err) => noteError("hover card: clear pictures", err)));
+    const failed = (err) => noteError("hover card: clear pictures", err);
+    onHistoryCleared(
+      () => forgetPictures().catch(failed),
+      (urls) => forgetPicturesOf(urls).catch(failed)
+    );
     gBrowser.tabContainer.addEventListener("TabSelect", (event) => keepPictureOf(event.detail?.previousTab));
     let card = null;
     let folderCard = null;

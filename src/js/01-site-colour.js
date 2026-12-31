@@ -576,16 +576,17 @@
     }
   }
 
-  function loadSiteColors() {
-    if (siteColors) {
-      return siteColors;
-    }
-    siteColors = new Map();
+  function readSiteColors() {
     try {
-      siteColors = new Map(Object.entries(JSON.parse(Services.prefs.getStringPref(SITE_COLORS_PREF, "{}"))));
+      return new Map(Object.entries(JSON.parse(Services.prefs.getStringPref(SITE_COLORS_PREF, "{}"))));
     } catch (err) {
-      noteError("site colour: loadSiteColors", err);
+      noteError("site colour: readSiteColors", err);
+      return new Map();
     }
+  }
+
+  function loadSiteColors() {
+    siteColors ??= readSiteColors();
     return siteColors;
   }
 
@@ -622,6 +623,21 @@
     Services.prefs.clearUserPref(SITE_COLORS_PREF);
   }
 
+  // (the saved ones are changed as they are, not written over with this window's: a
+  // private window's own aren't for saving)
+  function forgetSiteColorsOf(urls) {
+    const saved = readSiteColors();
+    const before = saved.size;
+    for (const url of urls) {
+      const host = siteKey({ currentURI: URL.parse(url)?.URI });
+      siteColors?.delete(host);
+      saved.delete(host);
+    }
+    if (saved.size < before) {
+      Services.prefs.setStringPref(SITE_COLORS_PREF, JSON.stringify(Object.fromEntries(saved)));
+    }
+  }
+
   // Up to 3.1.0 sites visited in private windows were saved with the rest, and nothing
   // tells them apart: the saved colours go once
   const SITE_COLORS_CLEANED_PREF = "lume.siteColors.cleaned";
@@ -630,7 +646,7 @@
       forgetSiteColors();
       Services.prefs.setBoolPref(SITE_COLORS_CLEANED_PREF, true);
     }
-    onHistoryCleared(forgetSiteColors);
+    onHistoryCleared(forgetSiteColors, forgetSiteColorsOf);
   }
 
   function rememberedSiteColor(browser) {

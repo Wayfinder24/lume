@@ -82,16 +82,32 @@
 
   // The history cleared, all of it or the last hour or one site: Lume doesn't note when a
   // page was seen, so what it saved goes altogether (it's saved again as you browse).
-  // It goes too as history stops being kept.
-  function onHistoryCleared(fn) {
+  // It goes too as history stops being kept. Pages deleted on their own (forgetPages gets
+  // their addresses) are told of by the history itself, as is all that's cleared or deleted
+  // in Zen's Library or by an extension: the topics are only sent by Firefox's own dialogs.
+  // (The history letting go of its oldest pages isn't you deleting them.)
+  function onHistoryCleared(fn, forgetPages) {
     const topics = ["browser:purge-session-history", "browser:purge-session-history-for-domain"];
     for (const topic of topics) {
       Services.obs.addObserver(fn, topic);
     }
+    const events = ["history-cleared", "page-removed"];
+    const onEvents = (list) => {
+      if (list.some((event) => event.type === "history-cleared")) {
+        fn();
+        return;
+      }
+      const deleted = list.filter((event) => event.reason === PlacesVisitRemoved.REASON_DELETED);
+      if (deleted.length) {
+        forgetPages(deleted.map((event) => event.url));
+      }
+    };
+    PlacesObservers.addListener(events, onEvents);
     window.addEventListener("unload", () => {
       for (const topic of topics) {
         Services.obs.removeObserver(fn, topic);
       }
+      PlacesObservers.removeListener(events, onEvents);
     });
     watchPrefs([HISTORY_KEPT_PREF, CLEAR_ON_CLOSE_PREF, CLEAR_HISTORY_ON_CLOSE_PREF], () => {
       if (!historyKept()) {

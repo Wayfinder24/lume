@@ -90,16 +90,32 @@
 
   // The history cleared, all of it or the last hour or one site: Lume doesn't note when a
   // page was seen, so what it saved goes altogether (it's saved again as you browse).
-  // It goes too as history stops being kept.
-  function onHistoryCleared(fn) {
+  // It goes too as history stops being kept. Pages deleted on their own (forgetPages gets
+  // their addresses) are told of by the history itself, as is all that's cleared or deleted
+  // in Zen's Library or by an extension: the topics are only sent by Firefox's own dialogs.
+  // (The history letting go of its oldest pages isn't you deleting them.)
+  function onHistoryCleared(fn, forgetPages) {
     const topics = ["browser:purge-session-history", "browser:purge-session-history-for-domain"];
     for (const topic of topics) {
       Services.obs.addObserver(fn, topic);
     }
+    const events = ["history-cleared", "page-removed"];
+    const onEvents = (list) => {
+      if (list.some((event) => event.type === "history-cleared")) {
+        fn();
+        return;
+      }
+      const deleted = list.filter((event) => event.reason === PlacesVisitRemoved.REASON_DELETED);
+      if (deleted.length) {
+        forgetPages(deleted.map((event) => event.url));
+      }
+    };
+    PlacesObservers.addListener(events, onEvents);
     window.addEventListener("unload", () => {
       for (const topic of topics) {
         Services.obs.removeObserver(fn, topic);
       }
+      PlacesObservers.removeListener(events, onEvents);
     });
     watchPrefs([HISTORY_KEPT_PREF, CLEAR_ON_CLOSE_PREF, CLEAR_HISTORY_ON_CLOSE_PREF], () => {
       if (!historyKept()) {
@@ -727,16 +743,17 @@
     }
   }
 
-  function loadSiteColors() {
-    if (siteColors) {
-      return siteColors;
-    }
-    siteColors = new Map();
+  function readSiteColors() {
     try {
-      siteColors = new Map(Object.entries(JSON.parse(Services.prefs.getStringPref(SITE_COLORS_PREF, "{}"))));
+      return new Map(Object.entries(JSON.parse(Services.prefs.getStringPref(SITE_COLORS_PREF, "{}"))));
     } catch (err) {
-      noteError("site colour: loadSiteColors", err);
+      noteError("site colour: readSiteColors", err);
+      return new Map();
     }
+  }
+
+  function loadSiteColors() {
+    siteColors ??= readSiteColors();
     return siteColors;
   }
 
@@ -773,6 +790,21 @@
     Services.prefs.clearUserPref(SITE_COLORS_PREF);
   }
 
+  // (the saved ones are changed as they are, not written over with this window's: a
+  // private window's own aren't for saving)
+  function forgetSiteColorsOf(urls) {
+    const saved = readSiteColors();
+    const before = saved.size;
+    for (const url of urls) {
+      const host = siteKey({ currentURI: URL.parse(url)?.URI });
+      siteColors?.delete(host);
+      saved.delete(host);
+    }
+    if (saved.size < before) {
+      Services.prefs.setStringPref(SITE_COLORS_PREF, JSON.stringify(Object.fromEntries(saved)));
+    }
+  }
+
   // Up to 3.1.0 sites visited in private windows were saved with the rest, and nothing
   // tells them apart: the saved colours go once
   const SITE_COLORS_CLEANED_PREF = "lume.siteColors.cleaned";
@@ -781,7 +813,7 @@
       forgetSiteColors();
       Services.prefs.setBoolPref(SITE_COLORS_CLEANED_PREF, true);
     }
-    onHistoryCleared(forgetSiteColors);
+    onHistoryCleared(forgetSiteColors, forgetSiteColorsOf);
   }
 
   function rememberedSiteColor(browser) {
@@ -11921,13 +11953,32 @@
     await IOUtils.remove(PICTURE_DIR, { recursive: true, ignoreAbsent: true });
   }
 
+  // (from the folder as it is: another window may have saved one this one doesn't know of)
+  async function forgetPicturesOf(urls) {
+    picturesCleared++;
+    const names = new Set(urls.map(pictureName));
+    for (const name of names) {
+      forgetPicture(name);
+      pictureFiles.delete(name);
+    }
+    const files = await IOUtils.getChildren(PICTURE_DIR, { ignoreAbsent: true });
+    await Promise.all(
+      files.filter((file) => names.has(PathUtils.filename(file))).map((file) => IOUtils.remove(file, { ignoreAbsent: true }))
+    );
+  }
+
   // the saved pictures, listed once; past PICTURES_KEPT, the oldest go
   async function readPictureList() {
     if (!historyKept()) {
       await forgetPictures();
       return;
     }
+    const cleared = picturesCleared;
     const files = (await IOUtils.getChildren(PICTURE_DIR, { ignoreAbsent: true })).filter((file) => file.endsWith(".webp"));
+    if (cleared !== picturesCleared) {
+      await readPictureList(); // (some went while they were being listed)
+      return;
+    }
     for (const file of files) {
       pictureFiles.add(PathUtils.filename(file));
     }
@@ -12387,7 +12438,11 @@
     }
     quietZenFolderPopup();
     readPictureList().catch((err) => noteError("hover card: saved pictures", err));
-    onHistoryCleared(() => forgetPictures().catch((err) => noteError("hover card: clear pictures", err)));
+    const failed = (err) => noteError("hover card: clear pictures", err);
+    onHistoryCleared(
+      () => forgetPictures().catch(failed),
+      (urls) => forgetPicturesOf(urls).catch(failed)
+    );
     gBrowser.tabContainer.addEventListener("TabSelect", (event) => keepPictureOf(event.detail?.previousTab));
     let card = null;
     let folderCard = null;
