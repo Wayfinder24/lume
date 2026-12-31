@@ -11735,7 +11735,8 @@ zen-workspace-creation {
     }
   }
 
-  /* The wash, from the leading edge (up from the foot of an essential). The default style.
+  /* The wash, from the leading edge (up from the foot of an essential). The default style, and
+     the one "wash-outline" puts its outline round.
      Kept in --lume-container-image too, so the glass press light can lie over it (27): the
      rules here stand aside while an essential's pressed. */
   @media not (-moz-pref("lume.containers.style", "bar") or -moz-pref("lume.containers.style", "outline")) {
@@ -11772,7 +11773,8 @@ zen-workspace-creation {
     }
   }
 
-  @media -moz-pref("lume.containers.style", "outline") {
+  /* The outline, in place of the mark: on its own ("outline") or over the wash */
+  @media -moz-pref("lume.containers.style", "outline") or -moz-pref("lume.containers.style", "wash-outline") {
     :root:not(#lume-none):not(#lume-none-2) .tabbrowser-tab[usercontextid]:not([zen-glance-tab], [lume-split-tile]) > .tab-stack > .tab-background {
       outline: 1.5px solid color-mix(in srgb, var(--lume-container-color) calc(85% * var(--lume-container-strength)), transparent) !important;
       outline-offset: -1.5px !important;
@@ -11780,6 +11782,12 @@ zen-workspace-creation {
       & > .tab-context-line {
         display: none !important;
       }
+    }
+
+    /* Zen's split essential: 32 takes the outline off its panes, which this has to beat */
+    :root:not(#lume-none):not(#lume-none-2):not(#lume-none-3) tab-group[split-view-group][zen-essential] .tabbrowser-tab[usercontextid] > .tab-stack > .tab-background {
+      outline: 1.5px solid color-mix(in srgb, var(--lume-container-color) calc(85% * var(--lume-container-strength)), transparent) !important;
+      outline-offset: -1.5px !important;
     }
   }
 
@@ -11802,9 +11810,22 @@ zen-workspace-creation {
     }
   }
 
+  @media -moz-pref("lume.containers.style", "wash-outline") {
+    .lume-split-half[lume-container] {
+      background-image: linear-gradient(to top, color-mix(in srgb, var(--lume-container-color) 34%, transparent), transparent);
+      background-position: center;
+      background-size: 100% 100%;
+    }
+  }
+
   @media -moz-pref("lume.containers.style", "outline") {
     .lume-split-half[lume-container] {
       background-image: none;
+    }
+  }
+
+  @media -moz-pref("lume.containers.style", "outline") or -moz-pref("lume.containers.style", "wash-outline") {
+    .lume-split-half[lume-container] {
       outline: 1.5px solid color-mix(in srgb, var(--lume-container-color) 85%, transparent);
       outline-offset: -1.5px;
     }

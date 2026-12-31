@@ -325,6 +325,10 @@
         "value": "wash"
       },
       {
+        "label": "Wash and outline",
+        "value": "wash-outline"
+      },
+      {
         "label": "Edge mark only",
         "value": "bar"
       },

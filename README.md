@@ -20,7 +20,7 @@ Two mods that used to live apart, folded into one: the look of [Zia](https://git
 
 ## Container Rim
 
-Tabs and essentials in a [container](https://support.mozilla.org/kb/containers) are marked in its colour: a soft wash with a short mark at the edge, the mark on its own, or an outline. A sleeping tab keeps its colour, fainter, and each half of a split essential tile takes its own site's container. If a space opens new tabs in a container, you can leave those tabs unmarked.
+Tabs and essentials in a [container](https://support.mozilla.org/kb/containers) are marked in its colour: a soft wash with a short mark at the edge or with an outline, the mark on its own, or the outline on its own. A sleeping tab keeps its colour, fainter, and each half of a split essential tile takes its own site's container. If a space opens new tabs in a container, you can leave those tabs unmarked.
 
 ## The sleeper
 

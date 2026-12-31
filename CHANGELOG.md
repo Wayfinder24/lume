@@ -9,8 +9,8 @@ Every release of Lume, newest first. The format follows
 ### Added
 
 - Container Rim: tabs and essentials in a container are marked in its colour, as
-  a soft wash with a short mark at the edge, the mark alone, or an outline, in
-  place of Zen's thin line. Sleeping tabs keep the colour, fainter, and each
+  a soft wash with a short mark at the edge or with an outline, the mark alone,
+  or the outline alone, in place of Zen's thin line. Sleeping tabs keep the colour, fainter, and each
   half of a split essential tile takes its own site's container while the split
   is open. Tabs in their space's own container can be left out. On by default,
   under "Tabs and essentials" in Lume Settings.
