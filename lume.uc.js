@@ -23917,18 +23917,21 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
           if (value !== savedAs) {
             typed = [];
           }
-          const wrong = [...new Set([...notSites(split(value)), ...typed])];
+          const kept = notSites(split(value));
+          const wrong = [...new Set([...kept, ...typed])];
           note.hidden = !wrong.length;
           note.textContent = `${wrong.length === 1 ? "Not a site, so it does" : "Not sites, so they do"} nothing: ${wrong.join(", ")}`;
-          setAttr(control, "aria-invalid", wrong.length ? "true" : null);
+          // (the field itself is only wrong for what's still in it)
+          setAttr(control, "aria-invalid", kept.length ? "true" : null);
         };
         control.addEventListener("change", () => {
           const items = split(control.value);
           typed = notSites(items);
-          control.value = items.join(", ");
-          writeSetting(list, entry.property, control.value);
-          // (read back: what can't be kept is taken out as it's saved)
+          writeSetting(list, entry.property, items.join(", "));
+          // (read back: what can't be kept is taken out as it's saved, and a list too long to
+          // save isn't saved at all)
           savedAs = Services.prefs.getStringPref(entry.property, "");
+          control.value = savedAs;
           flagSites(savedAs);
         });
       } else if (entry.type === "string") {
@@ -23942,7 +23945,11 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
           addKeyToggle(control, name);
           keepKeyField(control, entry.property);
         } else {
-          control.addEventListener("change", () => writeSetting(list, entry.property, control.value));
+          control.addEventListener("change", () => {
+            writeSetting(list, entry.property, control.value);
+            // (what was saved: text too long isn't)
+            control.value = settingValues(list)[entry.property] ?? "";
+          });
         }
       } else {
         row.remove();
