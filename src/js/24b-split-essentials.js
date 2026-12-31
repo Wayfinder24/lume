@@ -748,13 +748,15 @@
           continue;
         }
         const side = sessionValue(tab, SPLIT_SIDE) || tab.getAttribute(SPLIT_SIDE) || "a";
-        const space = tab.getAttribute("zen-workspace-id") || "";
-        const spaces = pairs.get(id) || pairs.set(id, new Map()).get(id);
-        const halves = spaces.get(space) || spaces.set(space, []).get(space);
+        // (told apart by their split, or two in one space passed for one: a half duplicated
+        // from its page takes the tag along, and was hidden from the tab list with it)
+        const split = tab.group?.id || tab.getAttribute("zen-workspace-id") || "";
+        const splits = pairs.get(id) || pairs.set(id, new Map()).get(id);
+        const halves = splits.get(split) || splits.set(split, []).get(split);
         halves.push({ tab, side });
       }
-      for (const [id, spaces] of pairs) {
-        const found = [...spaces.values()];
+      for (const [id, splits] of pairs) {
+        const found = [...splits.values()];
         const kept = found.find((halves) => new Set(halves.map(({ side }) => side)).size === 2) || found[0];
         for (const halves of found) {
           for (const { tab, side } of halves) {
