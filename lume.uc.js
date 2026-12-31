@@ -22070,10 +22070,10 @@
   // Zen's "essentials favicon background") slowly moving about: it turns, drifts
   // and swells on cycles of their own lengths, so the colours wander round the edge
   // without repeating for minutes. Still under reduced motion. Set going by Lume
-  // rather than in CSS, on the page's own clock: Zen draws the colour only while the
+  // rather than in CSS, on a clock of its own: Zen draws the colour only while the
   // essential is chosen, and as a CSS animation it started again from the beginning
   // each time it came back (a glance on the essential closing, say), a jump. Set
-  // going again each time, it comes back where it would be had it run all along.
+  // going again each time, it carries on from where it was.
   const ESSENTIAL_DRIFT = [
     [[{ rotate: "0deg" }, { rotate: "360deg" }], { duration: 37000, direction: "normal" }],
     [
@@ -22092,26 +22092,40 @@
   // (moved on a timer DRIFT_FPS times a second rather than at every screen refresh: Firefox
   // can't run it off the main thread, so each frame restyled and painted the window again, a
   // 120 Hz Mac about a sixth of a core busy while an essential was open; this slow, blurred,
-  // it looks the same; #593)
-  const DRIFT_FPS = 15;
+  // it looks the same; #593. Each step still paints the window, so it also holds still
+  // while there's no one to see it: in another window, or DRIFT_IDLE_S seconds after the
+  // last key or movement)
+  const DRIFT_FPS = 8;
+  const DRIFT_IDLE_S = 30;
 
   function watchUltraEssentialDrift() {
     const drifting = new Map();
     let ticker = 0;
+    let clock = 0; // (stops with the ticker, so it's never a jump when that starts again)
+    let idle = false;
+    let inFront = Services.focus.activeWindow === window;
     const tick = () => {
       if (!drifting.size) {
-        clearInterval(ticker);
-        ticker = 0;
+        run();
         return;
       }
       if (document.hidden) {
         return;
       }
-      const now = document.timeline.currentTime;
+      clock += 1000 / DRIFT_FPS;
       for (const animations of drifting.values()) {
         for (const animation of animations) {
-          animation.currentTime = now;
+          animation.currentTime = clock;
         }
+      }
+    };
+    const run = () => {
+      const on = drifting.size && !idle && inFront;
+      if (on && !ticker) {
+        ticker = setInterval(tick, 1000 / DRIFT_FPS);
+      } else if (!on) {
+        clearInterval(ticker);
+        ticker = 0;
       }
     };
     const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -22141,14 +22155,14 @@
         background,
         ESSENTIAL_DRIFT.map(([keyframes, timing]) => {
           const animation = background.animate(keyframes, { ...timing, iterations: Infinity, pseudoElement: "::after" });
-          // (held, and set to the page's clock at each tick: wherever it's started, it's where
-          // the others are)
+          // (held, and set to the clock at each tick: wherever it's started, it's where the
+          // others are)
           animation.pause();
-          animation.currentTime = document.timeline.currentTime;
+          animation.currentTime = clock;
           return animation;
         })
       );
-      ticker ||= setInterval(tick, 1000 / DRIFT_FPS);
+      run();
     };
     const sync = () => {
       stop();
@@ -22184,6 +22198,22 @@
     }).observe(gNavToolbox, { subtree: true, attributes: true, attributeFilter: ["visuallyselected", "zen-essential"] });
     watchPrefs([ULTRA_PREF, "zen.theme.essentials-favicon-bg"], sync);
     still.addEventListener("change", sync);
+    // (told by the event: activeWindow is still this window as it's left)
+    for (const type of ["activate", "deactivate"]) {
+      window.addEventListener(type, (event) => {
+        if (event.target === window) {
+          inFront = type === "activate";
+          run();
+        }
+      });
+    }
+    const idleService = Cc["@mozilla.org/widget/useridleservice;1"].getService(Ci.nsIUserIdleService);
+    const onIdle = (_subject, topic) => {
+      idle = topic === "idle";
+      run();
+    };
+    idleService.addIdleObserver(onIdle, DRIFT_IDLE_S);
+    window.addEventListener("unload", () => idleService.removeIdleObserver(onIdle, DRIFT_IDLE_S), { once: true });
     sync();
   }
 
