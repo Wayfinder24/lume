@@ -16,6 +16,6 @@ jobs:
       - uses: actions/checkout@v7
       - run: scripts/build.sh --check
       - run: |
-          for file in src/js/*.js lume.uc.js; do
+          for file in src/js/*.js lume.uc.js actors/*.sys.mjs tidy-downloads/*.js; do
             node --check "$file" || exit 1
           done
