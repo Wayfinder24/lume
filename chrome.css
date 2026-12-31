@@ -11638,8 +11638,8 @@ zen-workspace-creation {
 }
 
 /* Unloaded background tabs appear colorless and semi-transparent, lifting slightly on hover for legibility.
- * Opacity and grayscale target icon/label children rather than .tab-content so the amber protection badge keeps
- * its full color and opacity. !important overrides Firefox/Zen author fadeOutExplicitlyUnloadedTabs rules because
+ * Opacity and grayscale target the icon, the sound mark (Lume's bars or Zen's speaker) and the label rather than
+ * .tab-content so the amber protection badge keeps its full color and opacity. !important overrides Firefox/Zen author fadeOutExplicitlyUnloadedTabs rules because
  * Sine loads mod stylesheets as user sheets.
  * With window sync, data-lume-sleeper-page says whether any window holds the page, which [pending]/[discarded] alone cannot. */
 :root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) .tab-content {
@@ -11649,6 +11649,8 @@ zen-workspace-creation {
 :root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) :is(
   .tab-icon-pending,
   .tab-icon-overlay,
+  .lume-tab-sound,
+  .tab-audio-button,
   .tab-label-container
 ) {
   opacity: 0.3 !important;
@@ -11656,7 +11658,9 @@ zen-workspace-creation {
 
 :root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) :is(
   .tab-icon-pending,
-  .tab-icon-overlay
+  .tab-icon-overlay,
+  .lume-tab-sound,
+  .tab-audio-button
 ) {
   filter: grayscale(100%) !important;
 }
@@ -11669,6 +11673,8 @@ zen-workspace-creation {
 :root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):hover :is(
   .tab-icon-pending,
   .tab-icon-overlay,
+  .lume-tab-sound,
+  .tab-audio-button,
   .tab-label-container
 ) {
   opacity: 0.55 !important;
@@ -11686,6 +11692,8 @@ zen-workspace-creation {
 :root[lume-light][data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) :is(
   .tab-icon-pending,
   .tab-icon-overlay,
+  .lume-tab-sound,
+  .tab-audio-button,
   .tab-label-container
 ) {
   opacity: 0.48 !important;
@@ -11698,6 +11706,8 @@ zen-workspace-creation {
 :root[lume-light][data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):hover :is(
   .tab-icon-pending,
   .tab-icon-overlay,
+  .lume-tab-sound,
+  .tab-audio-button,
   .tab-label-container
 ) {
   opacity: 0.72 !important;
