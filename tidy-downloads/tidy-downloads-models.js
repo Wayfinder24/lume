@@ -61,6 +61,8 @@
 
   /** @type {Map<string, { models: Array<{value: string, label: string}>, fetchedAt: number }>} */
   const providerModelCache = new Map();
+  // Lists asked for and not in yet: asked for again meanwhile, it's the same request
+  const providerModelRequests = new Map();
   const watchedPreferencesDocuments = new WeakSet();
 
   // Whatever this window registers outside itself (app-wide observers, observers on
@@ -176,8 +178,11 @@
     return String(url).replace(/([?&]key=)[^&#]*/gi, "$1[hidden]");
   }
 
-  function redactErrorText(text) {
-    return redactUrlKey(text)
+  // (the key that was sent goes first, however the service words it, and before the text
+  // is cut short, which could leave part of it)
+  function redactErrorText(text, headers = {}) {
+    const key = headers["x-api-key"] || headers["x-goog-api-key"] || headers.Authorization?.replace(/^Bearer /, "");
+    return redactUrlKey(key ? text.replaceAll(key, "[hidden]") : text)
       .replace(/Bearer\s+[\w.-]+/gi, "Bearer [hidden]")
       .replace(/((?:api[_-]?)?key|token|secret)(["']?\s*[:=]\s*["']?)[\w.-]+/gi, "$1$2[hidden]");
   }
@@ -197,7 +202,7 @@
         }
         reject(
           new Error(
-            `API error: ${xhr.status} ${xhr.statusText}${xhr.responseText ? " — " + redactErrorText(String(xhr.responseText).slice(0, 200)) : ""}`
+            `API error: ${xhr.status} ${xhr.statusText}${xhr.responseText ? " — " + redactErrorText(String(xhr.responseText), options.headers).slice(0, 200) : ""}`
           )
         );
       };
@@ -318,18 +323,36 @@
       if (Date.now() - cached.fetchedAt < ttl) return cached.models;
     }
 
-    let models = [];
-    try {
-      models = await fetchProviderModels(providerKey);
-      if (models.length) seenWarnings.delete(`list:${providerKey}`);
-    } catch (e) {
-      logWarnOnce(`list:${providerKey}`, `Could not list ${providerKey} models:`, e.message);
+    const asked = providerModelRequests.get(providerKey);
+    if (asked) return asked;
+
+    const request = (async () => {
+      let models = [];
+      try {
+        models = await fetchProviderModels(providerKey);
+        if (models.length) seenWarnings.delete(`list:${providerKey}`);
+      } catch (e) {
+        logWarnOnce(`list:${providerKey}`, `Could not list ${providerKey} models:`, e.message);
+      }
+      // (forgotten meanwhile, for a new key say: this answer isn't kept)
+      const current = providerModelRequests.get(providerKey) === request;
+      if (current) providerModelRequests.delete(providerKey);
+      if (!models.length && cached?.models.length) {
+        return cached.models;
+      }
+      if (current) providerModelCache.set(providerKey, { models, fetchedAt: Date.now() });
+      return models;
+    })();
+    providerModelRequests.set(providerKey, request);
+    return request;
+  }
+
+  function forgetModels(providerKeys) {
+    for (const key of providerKeys) {
+      providerModelCache.delete(key);
+      providerModelRequests.delete(key);
+      seenWarnings.delete(`list:${key}`);
     }
-    if (!models.length && cached?.models.length) {
-      return cached.models;
-    }
-    providerModelCache.set(providerKey, { models, fetchedAt: Date.now() });
-    return models;
   }
 
   function createXulMenuItem(doc, value, label) {
@@ -631,11 +654,7 @@
   }
 
   async function refreshAndPopulateAllModelDropdowns(invalidateKeys = null) {
-    const keys = invalidateKeys || Object.keys(PROVIDER_MODEL_PREFS);
-    for (const key of keys) {
-      providerModelCache.delete(key);
-      seenWarnings.delete(`list:${key}`);
-    }
+    forgetModels(invalidateKeys || Object.keys(PROVIDER_MODEL_PREFS));
     scanOpenPreferencesDocuments();
     const docs = collectAllPreferencesDocuments();
     if (!docs.length) {
@@ -687,9 +706,18 @@
       logWarn("Could not observe model-list prefs:", e.message);
     }
 
+    // (every key is told of in turn as the primary password is typed: the lists are
+    // filled once, after the last)
+    let filling = false;
     const keyObserver = (_subject, _topic, name) => {
-      refreshAndPopulateAllModelDropdowns([providerKeyFromPrefName(name)]).catch((e) => {
-        logWarn("Failed to refresh model lists after key change:", e.message);
+      forgetModels([providerKeyFromPrefName(name)]);
+      if (filling) return;
+      filling = true;
+      Promise.resolve().then(() => {
+        filling = false;
+        refreshAndPopulateAllModelDropdowns([]).catch((e) => {
+          logWarn("Failed to refresh model lists after key change:", e.message);
+        });
       });
     };
     Services.obs.addObserver(keyObserver, window.lumeApiKeys.CHANGED);

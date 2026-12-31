@@ -90,16 +90,32 @@
 
   // The history cleared, all of it or the last hour or one site: Lume doesn't note when a
   // page was seen, so what it saved goes altogether (it's saved again as you browse).
-  // It goes too as history stops being kept.
-  function onHistoryCleared(fn) {
+  // It goes too as history stops being kept. Pages deleted on their own (forgetPages gets
+  // their addresses) are told of by the history itself, as is all that's cleared or deleted
+  // in Zen's Library or by an extension: the topics are only sent by Firefox's own dialogs.
+  // (The history letting go of its oldest pages isn't you deleting them.)
+  function onHistoryCleared(fn, forgetPages) {
     const topics = ["browser:purge-session-history", "browser:purge-session-history-for-domain"];
     for (const topic of topics) {
       Services.obs.addObserver(fn, topic);
     }
+    const events = ["history-cleared", "page-removed"];
+    const onEvents = (list) => {
+      if (list.some((event) => event.type === "history-cleared")) {
+        fn();
+        return;
+      }
+      const deleted = list.filter((event) => event.reason === PlacesVisitRemoved.REASON_DELETED);
+      if (deleted.length) {
+        forgetPages(deleted.map((event) => event.url));
+      }
+    };
+    PlacesObservers.addListener(events, onEvents);
     window.addEventListener("unload", () => {
       for (const topic of topics) {
         Services.obs.removeObserver(fn, topic);
       }
+      PlacesObservers.removeListener(events, onEvents);
     });
     watchPrefs([HISTORY_KEPT_PREF, CLEAR_ON_CLOSE_PREF, CLEAR_HISTORY_ON_CLOSE_PREF], () => {
       if (!historyKept()) {
@@ -727,16 +743,17 @@
     }
   }
 
-  function loadSiteColors() {
-    if (siteColors) {
-      return siteColors;
-    }
-    siteColors = new Map();
+  function readSiteColors() {
     try {
-      siteColors = new Map(Object.entries(JSON.parse(Services.prefs.getStringPref(SITE_COLORS_PREF, "{}"))));
+      return new Map(Object.entries(JSON.parse(Services.prefs.getStringPref(SITE_COLORS_PREF, "{}"))));
     } catch (err) {
-      noteError("site colour: loadSiteColors", err);
+      noteError("site colour: readSiteColors", err);
+      return new Map();
     }
+  }
+
+  function loadSiteColors() {
+    siteColors ??= readSiteColors();
     return siteColors;
   }
 
@@ -773,6 +790,21 @@
     Services.prefs.clearUserPref(SITE_COLORS_PREF);
   }
 
+  // (the saved ones are changed as they are, not written over with this window's: a
+  // private window's own aren't for saving)
+  function forgetSiteColorsOf(urls) {
+    const saved = readSiteColors();
+    const before = saved.size;
+    for (const url of urls) {
+      const host = siteKey({ currentURI: URL.parse(url)?.URI });
+      siteColors?.delete(host);
+      saved.delete(host);
+    }
+    if (saved.size < before) {
+      Services.prefs.setStringPref(SITE_COLORS_PREF, JSON.stringify(Object.fromEntries(saved)));
+    }
+  }
+
   // Up to 3.1.0 sites visited in private windows were saved with the rest, and nothing
   // tells them apart: the saved colours go once
   const SITE_COLORS_CLEANED_PREF = "lume.siteColors.cleaned";
@@ -781,7 +813,7 @@
       forgetSiteColors();
       Services.prefs.setBoolPref(SITE_COLORS_CLEANED_PREF, true);
     }
-    onHistoryCleared(forgetSiteColors);
+    onHistoryCleared(forgetSiteColors, forgetSiteColorsOf);
   }
 
   function rememberedSiteColor(browser) {
@@ -11352,13 +11384,15 @@
           continue;
         }
         const side = sessionValue(tab, SPLIT_SIDE) || tab.getAttribute(SPLIT_SIDE) || "a";
-        const space = tab.getAttribute("zen-workspace-id") || "";
-        const spaces = pairs.get(id) || pairs.set(id, new Map()).get(id);
-        const halves = spaces.get(space) || spaces.set(space, []).get(space);
+        // (told apart by their split, or two in one space passed for one: a half duplicated
+        // from its page takes the tag along, and was hidden from the tab list with it)
+        const split = tab.group?.id || tab.getAttribute("zen-workspace-id") || "";
+        const splits = pairs.get(id) || pairs.set(id, new Map()).get(id);
+        const halves = splits.get(split) || splits.set(split, []).get(split);
         halves.push({ tab, side });
       }
-      for (const [id, spaces] of pairs) {
-        const found = [...spaces.values()];
+      for (const [id, splits] of pairs) {
+        const found = [...splits.values()];
         const kept = found.find((halves) => new Set(halves.map(({ side }) => side)).size === 2) || found[0];
         for (const halves of found) {
           for (const { tab, side } of halves) {
@@ -11919,13 +11953,32 @@
     await IOUtils.remove(PICTURE_DIR, { recursive: true, ignoreAbsent: true });
   }
 
+  // (from the folder as it is: another window may have saved one this one doesn't know of)
+  async function forgetPicturesOf(urls) {
+    picturesCleared++;
+    const names = new Set(urls.map(pictureName));
+    for (const name of names) {
+      forgetPicture(name);
+      pictureFiles.delete(name);
+    }
+    const files = await IOUtils.getChildren(PICTURE_DIR, { ignoreAbsent: true });
+    await Promise.all(
+      files.filter((file) => names.has(PathUtils.filename(file))).map((file) => IOUtils.remove(file, { ignoreAbsent: true }))
+    );
+  }
+
   // the saved pictures, listed once; past PICTURES_KEPT, the oldest go
   async function readPictureList() {
     if (!historyKept()) {
       await forgetPictures();
       return;
     }
+    const cleared = picturesCleared;
     const files = (await IOUtils.getChildren(PICTURE_DIR, { ignoreAbsent: true })).filter((file) => file.endsWith(".webp"));
+    if (cleared !== picturesCleared) {
+      await readPictureList(); // (some went while they were being listed)
+      return;
+    }
     for (const file of files) {
       pictureFiles.add(PathUtils.filename(file));
     }
@@ -12385,7 +12438,11 @@
     }
     quietZenFolderPopup();
     readPictureList().catch((err) => noteError("hover card: saved pictures", err));
-    onHistoryCleared(() => forgetPictures().catch((err) => noteError("hover card: clear pictures", err)));
+    const failed = (err) => noteError("hover card: clear pictures", err);
+    onHistoryCleared(
+      () => forgetPictures().catch(failed),
+      (urls) => forgetPicturesOf(urls).catch(failed)
+    );
     gBrowser.tabContainer.addEventListener("TabSelect", (event) => keepPictureOf(event.detail?.previousTab));
     let card = null;
     let folderCard = null;
@@ -19406,28 +19463,34 @@
   }
 
   // A key's field in settings (Lume's, 28u, and Sine's, 28n): shows the saved key, unless
-  // it's being typed
-  async function fillKeyField(input, property) {
+  // it's being typed. Both follow apiKeys().CHANGED too, to fill it again
+  async function fillKeyField(input, property, { typing = false } = {}) {
     const key = await apiKeys().read(property);
-    if (input.ownerDocument.activeElement !== input) {
+    if (typing || input.ownerDocument.activeElement !== input) {
       input.value = key ?? "";
     }
+    input.lumeKeyLocked = key === null;
     input.placeholder = key === null ? "Locked by your primary password" : input.dataset.lumePlaceholder;
   }
 
   function keepKeyField(input, property) {
     input.dataset.lumePlaceholder = input.placeholder;
-    const fill = () => fillKeyField(input, property).catch((err) => noteError("settings: API key", err));
+    const fill = (options) => fillKeyField(input, property, options).catch((err) => noteError("settings: API key", err));
     // (caught on its way in: Sine's own listener would put the key in the setting)
     input.addEventListener(
       "change",
       (event) => {
         event.stopImmediatePropagation();
+        // (a locked key's field is empty as it is: left empty, it's no wish to delete the key)
+        if (input.lumeKeyLocked && !input.value.trim()) {
+          return;
+        }
         apiKeys()
           .save(property, input.value)
           .catch((err) => {
             noteError("settings: save API key", err);
-            fill();
+            // (the primary password's prompt cancelled: what was typed isn't saved, so it goes)
+            fill({ typing: true });
           });
       },
       true
@@ -19703,10 +19766,11 @@
       return operator === "OR" ? results.some(Boolean) : results.every(Boolean);
     };
 
+    const keyInput = (doc, property) => doc.getElementById(property.replaceAll(".", "-"))?.querySelector("input");
     const apply = async (doc) => {
       const known = await loadRows();
       for (const pref of keys) {
-        const input = doc.getElementById(pref.property.replaceAll(".", "-"))?.querySelector("input");
+        const input = keyInput(doc, pref.property);
         if (input && !input.dataset.lumeKey) {
           addKeyToggle(input, pref.label);
           keepKeyField(input, pref.property);
@@ -19737,6 +19801,14 @@
       };
       const observer = new MutationObserver(soon);
       observer.observe(doc, { childList: true, subtree: true });
+      // (a key saved elsewhere, or unlocked)
+      const onKeySaved = (_subject, _topic, property) => {
+        const input = keyInput(doc, property);
+        if (input?.dataset.lumeKey) {
+          fillKeyField(input, property).catch((err) => noteError("settings: API key", err));
+        }
+      };
+      Services.obs.addObserver(onKeySaved, apiKeys().CHANGED);
       // Release when the settings page closes, or this window, whichever is first
       const release = () => {
         cleanups.delete(release);
@@ -19746,6 +19818,7 @@
           frame = 0;
         }
         observer.disconnect();
+        Services.obs.removeObserver(onKeySaved, apiKeys().CHANGED);
         watched.delete(doc);
       };
       cleanups.add(release);
@@ -23844,18 +23917,21 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
           if (value !== savedAs) {
             typed = [];
           }
-          const wrong = [...new Set([...notSites(split(value)), ...typed])];
+          const kept = notSites(split(value));
+          const wrong = [...new Set([...kept, ...typed])];
           note.hidden = !wrong.length;
           note.textContent = `${wrong.length === 1 ? "Not a site, so it does" : "Not sites, so they do"} nothing: ${wrong.join(", ")}`;
-          setAttr(control, "aria-invalid", wrong.length ? "true" : null);
+          // (the field itself is only wrong for what's still in it)
+          setAttr(control, "aria-invalid", kept.length ? "true" : null);
         };
         control.addEventListener("change", () => {
           const items = split(control.value);
           typed = notSites(items);
-          control.value = items.join(", ");
-          writeSetting(list, entry.property, control.value);
-          // (read back: what can't be kept is taken out as it's saved)
+          writeSetting(list, entry.property, items.join(", "));
+          // (read back: what can't be kept is taken out as it's saved, and a list too long to
+          // save isn't saved at all)
           savedAs = Services.prefs.getStringPref(entry.property, "");
+          control.value = savedAs;
           flagSites(savedAs);
         });
       } else if (entry.type === "string") {
@@ -23869,7 +23945,11 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
           addKeyToggle(control, name);
           keepKeyField(control, entry.property);
         } else {
-          control.addEventListener("change", () => writeSetting(list, entry.property, control.value));
+          control.addEventListener("change", () => {
+            writeSetting(list, entry.property, control.value);
+            // (what was saved: text too long isn't)
+            control.value = settingValues(list)[entry.property] ?? "";
+          });
         }
       } else {
         row.remove();
@@ -25131,11 +25211,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
 
       const match = findWhitelistMatch(hostname, config.whitelist);
       if (match) {
-        const label =
-          match.source === "zen"
-            ? `Excluded by Zen (${match.rule.raw})`
-            : `Whitelisted (${match.rule.raw})`;
-        return reject("whitelisted", label, { whitelistMatch: match });
+        return reject("whitelisted", `Whitelisted (${match.raw})`, { whitelistMatch: match });
       }
 
       if (!ignoreDeclineBackoff && isDeclinedOnCooldown(tab, now)) {

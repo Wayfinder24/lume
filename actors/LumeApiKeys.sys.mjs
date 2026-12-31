@@ -37,16 +37,31 @@ async function find(property) {
   return logins.find((login) => login.username === NAMES[property]);
 }
 
+// (what's being changed from here, so Firefox and the settings telling of it is no news)
+let storing = null;
+let clearing = false;
+
 async function store(property, key) {
   const old = await find(property);
   const login = key && new LoginInfo(ORIGIN, null, REALM, NAMES[property], key, "", "");
-  if (old && !login) {
-    await Services.logins.removeLoginAsync(old);
-  } else if (old && old.password !== key) {
-    await Services.logins.modifyLoginAsync(old, login);
-  } else if (!old && login) {
-    await Services.logins.addLoginAsync(login);
+  storing = property;
+  try {
+    if (old && !login) {
+      await Services.logins.removeLoginAsync(old);
+    } else if (old && old.password !== key) {
+      await Services.logins.modifyLoginAsync(old, login);
+    } else if (!old && login) {
+      await Services.logins.addLoginAsync(login);
+    }
+  } finally {
+    storing = null;
   }
+}
+
+function clearSetting(property) {
+  clearing = true;
+  Services.prefs.clearUserPref(property);
+  clearing = false;
 }
 
 async function moveKeys() {
@@ -60,13 +75,27 @@ async function moveKeys() {
     }
     await store(property, key);
     if (inSetting(property) === key) {
-      Services.prefs.clearUserPref(property);
+      clearSetting(property);
     }
   }
 }
 
 const moveSoon = () => inTurn(moveKeys).catch((err) => console.error("[Lume] Couldn't move an API key:", err));
 const tell = (property) => Services.obs.notifyObservers(null, LumeApiKeys.CHANGED, property);
+
+// Saved passwords changed in Firefox itself: one of them, or a list. All of them removed, the
+// list has no names, and after an import it's empty: it can be any key then, so all are told of.
+function onLoginsChanged(subject, _topic, change) {
+  if (change === "removeAllLogins" || change === "importLogins") {
+    Object.keys(NAMES).forEach(tell);
+    return;
+  }
+  const logins = subject instanceof Ci.nsIArray ? [...subject.enumerate(Ci.nsILoginInfo)] : [subject];
+  const names = logins.filter((login) => login instanceof Ci.nsILoginInfo && login.origin === ORIGIN).map((login) => login.username);
+  Object.keys(NAMES)
+    .filter((property) => property !== storing && names.includes(NAMES[property]))
+    .forEach(tell);
+}
 
 export const LumeApiKeys = {
   // told to observers with the key's setting name (never the key)
@@ -80,15 +109,17 @@ export const LumeApiKeys = {
     }
     started = true;
     Services.prefs.addObserver(PREFIX, (_subject, _topic, property) => {
-      if (this.handles(property)) {
+      if (this.handles(property) && !clearing) {
         moveSoon();
         tell(property);
       }
     });
-    Services.obs.addObserver(() => {
-      moveSoon();
+    // (told once the waiting keys are moved, not before and again after)
+    Services.obs.addObserver(async () => {
+      await moveSoon();
       Object.keys(NAMES).forEach(tell);
     }, "passwordmgr-crypto-login");
+    Services.obs.addObserver(onLoginsChanged, "passwordmgr-storage-changed");
     moveSoon();
   },
 
@@ -108,7 +139,7 @@ export const LumeApiKeys = {
   async save(property, key) {
     await inTurn(async () => {
       await store(property, key.trim());
-      Services.prefs.clearUserPref(property);
+      clearSetting(property);
     });
     tell(property);
   },
