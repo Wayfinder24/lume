@@ -310,6 +310,7 @@
     safely("listLittleZenPages", listLittleZenPages);
     safely("registerScrollActor", registerScrollActor);
     safely("watchScrollInput", watchScrollInput);
+    safely("tidySiteColors", tidySiteColors);
     safely("watchColorDrift", watchColorDrift);
     snapColorForTab(gBrowser.selectedBrowser);
     for (const ms of [50, 800, 2000]) {
@@ -538,6 +539,7 @@
     safely("watchEdgeGlow", watchEdgeGlow);
     safely("watchExtensionIcons", watchExtensionIcons);
     safely("keepSidebarUnscrolledSideways", keepSidebarUnscrolledSideways);
+    safely("tidySiteColors", tidySiteColors);
     safely("watchColorDrift", watchColorDrift);
     safely("watchPopUpColor", watchPopUpColor);
     safely("addToolbarColorMenuItems", addToolbarColorMenuItems);

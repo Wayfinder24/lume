@@ -42,6 +42,38 @@
     });
   }
 
+  // What Lume saves about the pages you visit (a site's colour) follows the browsing
+  // history. Nothing's saved while Firefox keeps no history, or is set to clear it on
+  // closing: that runs once the windows are gone, too late for Lume to tidy up after.
+  const HISTORY_KEPT_PREF = "places.history.enabled";
+  const CLEAR_ON_CLOSE_PREF = "privacy.sanitize.sanitizeOnShutdown";
+  const CLEAR_HISTORY_ON_CLOSE_PREF = "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads";
+  function historyKept() {
+    const on = (name, fallback) => Services.prefs.getBoolPref(name, fallback);
+    return on(HISTORY_KEPT_PREF, true) && !(on(CLEAR_ON_CLOSE_PREF, false) && on(CLEAR_HISTORY_ON_CLOSE_PREF, true));
+  }
+  const visitsKept = () => !window.PrivateBrowsingUtils?.isWindowPrivate(window) && historyKept();
+
+  // The history cleared, all of it or the last hour or one site: Lume doesn't note when a
+  // page was seen, so what it saved goes altogether (it's saved again as you browse).
+  // It goes too as history stops being kept.
+  function onHistoryCleared(fn) {
+    const topics = ["browser:purge-session-history", "browser:purge-session-history-for-domain"];
+    for (const topic of topics) {
+      Services.obs.addObserver(fn, topic);
+    }
+    window.addEventListener("unload", () => {
+      for (const topic of topics) {
+        Services.obs.removeObserver(fn, topic);
+      }
+    });
+    watchPrefs([HISTORY_KEPT_PREF, CLEAR_ON_CLOSE_PREF, CLEAR_HISTORY_ON_CLOSE_PREF], () => {
+      if (!historyKept()) {
+        fn();
+      }
+    });
+  }
+
   // an attribute or style property set to a value, or (null) removed
   function setAttr(el, name, value) {
     if (value == null) {
@@ -689,12 +721,33 @@
     while (colors.size > SITE_COLORS_MAX) {
       colors.delete(colors.keys().next().value);
     }
-    if (!siteColorsSaveTimer) {
+    // (in a private window they're only remembered until it closes)
+    if (!siteColorsSaveTimer && visitsKept()) {
       siteColorsSaveTimer = setTimeout(() => {
         siteColorsSaveTimer = null;
-        Services.prefs.setStringPref(SITE_COLORS_PREF, JSON.stringify(Object.fromEntries(siteColors)));
+        if (visitsKept()) {
+          Services.prefs.setStringPref(SITE_COLORS_PREF, JSON.stringify(Object.fromEntries(siteColors)));
+        }
       }, 20000);
     }
+  }
+
+  function forgetSiteColors() {
+    clearTimeout(siteColorsSaveTimer);
+    siteColorsSaveTimer = null;
+    siteColors = new Map();
+    Services.prefs.clearUserPref(SITE_COLORS_PREF);
+  }
+
+  // Up to 3.1.0 sites visited in private windows were saved with the rest, and nothing
+  // tells them apart: the saved colours go once
+  const SITE_COLORS_CLEANED_PREF = "lume.siteColors.cleaned";
+  function tidySiteColors() {
+    if (!historyKept() || !Services.prefs.getBoolPref(SITE_COLORS_CLEANED_PREF, false)) {
+      forgetSiteColors();
+      Services.prefs.setBoolPref(SITE_COLORS_CLEANED_PREF, true);
+    }
+    onHistoryCleared(forgetSiteColors);
   }
 
   function rememberedSiteColor(browser) {
@@ -26445,6 +26498,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     safely("listLittleZenPages", listLittleZenPages);
     safely("registerScrollActor", registerScrollActor);
     safely("watchScrollInput", watchScrollInput);
+    safely("tidySiteColors", tidySiteColors);
     safely("watchColorDrift", watchColorDrift);
     snapColorForTab(gBrowser.selectedBrowser);
     for (const ms of [50, 800, 2000]) {
@@ -26673,6 +26727,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     safely("watchEdgeGlow", watchEdgeGlow);
     safely("watchExtensionIcons", watchExtensionIcons);
     safely("keepSidebarUnscrolledSideways", keepSidebarUnscrolledSideways);
+    safely("tidySiteColors", tidySiteColors);
     safely("watchColorDrift", watchColorDrift);
     safely("watchPopUpColor", watchPopUpColor);
     safely("addToolbarColorMenuItems", addToolbarColorMenuItems);

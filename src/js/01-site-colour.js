@@ -604,12 +604,33 @@
     while (colors.size > SITE_COLORS_MAX) {
       colors.delete(colors.keys().next().value);
     }
-    if (!siteColorsSaveTimer) {
+    // (in a private window they're only remembered until it closes)
+    if (!siteColorsSaveTimer && visitsKept()) {
       siteColorsSaveTimer = setTimeout(() => {
         siteColorsSaveTimer = null;
-        Services.prefs.setStringPref(SITE_COLORS_PREF, JSON.stringify(Object.fromEntries(siteColors)));
+        if (visitsKept()) {
+          Services.prefs.setStringPref(SITE_COLORS_PREF, JSON.stringify(Object.fromEntries(siteColors)));
+        }
       }, 20000);
     }
+  }
+
+  function forgetSiteColors() {
+    clearTimeout(siteColorsSaveTimer);
+    siteColorsSaveTimer = null;
+    siteColors = new Map();
+    Services.prefs.clearUserPref(SITE_COLORS_PREF);
+  }
+
+  // Up to 3.1.0 sites visited in private windows were saved with the rest, and nothing
+  // tells them apart: the saved colours go once
+  const SITE_COLORS_CLEANED_PREF = "lume.siteColors.cleaned";
+  function tidySiteColors() {
+    if (!historyKept() || !Services.prefs.getBoolPref(SITE_COLORS_CLEANED_PREF, false)) {
+      forgetSiteColors();
+      Services.prefs.setBoolPref(SITE_COLORS_CLEANED_PREF, true);
+    }
+    onHistoryCleared(forgetSiteColors);
   }
 
   function rememberedSiteColor(browser) {
