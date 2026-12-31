@@ -266,13 +266,26 @@
     return { fresh, seen, stamped };
   }
 
+  // (its fade switched off first: hidden or taken out with that still on, Firefox kept the
+  // whole panel in memory)
+  function removeSettingsPanel(overlay) {
+    overlay.style.setProperty("transition", "none", "important");
+    overlay.getBoundingClientRect();
+    try {
+      overlay.hidePopover?.();
+    } catch (err) {}
+    overlay.remove();
+  }
+
   async function showLumeSettings() {
     const open = document.getElementById("lume-settings");
     if (open && !open.hasAttribute("closing")) {
       return;
     }
     // (one still fading out goes at once: opened again then, nothing opened)
-    open?.remove();
+    if (open) {
+      removeSettingsPanel(open);
+    }
     const list = await loadSettingsList();
     const platform = { macosx: "macos", win: "windows" }[AppConstants.platform] || "linux";
     let values = settingValues(list);
@@ -619,6 +632,8 @@
       }
       overlay.setAttribute("closing", "");
       window.removeEventListener("keydown", onKey, true);
+      // (left on, it kept every panel ever opened in memory till the window closed)
+      window.removeEventListener("unload", close);
       lit.disconnect();
       spotted.disconnect();
       if (seenNow.size) {
@@ -632,12 +647,7 @@
         Services.prefs.removeObserver(property, onPref);
       }
       Services.obs.removeObserver(onKeySaved, apiKeys().CHANGED);
-      setTimeout(() => {
-        try {
-          overlay.hidePopover?.();
-        } catch (err) {}
-        overlay.remove();
-      }, 260);
+      setTimeout(() => removeSettingsPanel(overlay), 260);
       gBrowser.selectedBrowser?.focus();
     };
     window.addEventListener("keydown", onKey, true);
@@ -647,7 +657,7 @@
         close();
       }
     });
-    window.addEventListener("unload", close, { once: true });
+    window.addEventListener("unload", close);
 
     document.documentElement.appendChild(overlay);
     try {
