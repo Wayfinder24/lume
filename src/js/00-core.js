@@ -34,7 +34,7 @@
     });
   }
 
-  // What Lume saves about the pages you visit (a site's colour) follows the browsing
+  // What Lume saves about the pages you visit (a site's colour, a page's picture) follows the browsing
   // history. Nothing's saved while Firefox keeps no history, or is set to clear it on
   // closing: that runs once the windows are gone, too late for Lume to tidy up after.
   const HISTORY_KEPT_PREF = "places.history.enabled";

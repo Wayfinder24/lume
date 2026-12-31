@@ -93,13 +93,15 @@
   // A tab that's asleep (as most are after a restart: they load when opened) has no page to
   // picture, so each tab's picture is kept as you leave it, in the profile by its address, and
   // a sleeping tab's card shows the last one. Taken when the browser is idle and saved in the
-  // background, so it never holds up switching tabs; never kept in a private window.
+  // background, so it never holds up switching tabs; never kept in a private window, and
+  // gone with the browsing history (visitsKept, onHistoryCleared: 00-core).
   const PICTURE_DIR = PathUtils.join(PathUtils.profileDir, "lume-page-pictures");
   const PICTURES_KEPT = 400;
   const PICTURE_RESAVE_MS = 60000;
   const pictureFiles = new Set();
   const pictureMemo = new Map();
   const pictureSaved = new Map();
+  let picturesCleared = 0; // (how many times: one being saved meanwhile isn't)
 
   // (a 64-bit hash of the address, without its #part, as the file's name)
   function pictureName(url) {
@@ -129,10 +131,24 @@
   const keepsPictureOf = (url) =>
     /^https?:/i.test(url) &&
     Services.prefs.getBoolPref("lume.cards.page-picture", true) &&
-    !window.PrivateBrowsingUtils?.isWindowPrivate(window);
+    visitsKept();
+
+  async function forgetPictures() {
+    picturesCleared++;
+    for (const name of [...pictureMemo.keys()]) {
+      forgetPicture(name);
+    }
+    pictureFiles.clear();
+    pictureSaved.clear();
+    await IOUtils.remove(PICTURE_DIR, { recursive: true, ignoreAbsent: true });
+  }
 
   // the saved pictures, listed once; past PICTURES_KEPT, the oldest go
   async function readPictureList() {
+    if (!historyKept()) {
+      await forgetPictures();
+      return;
+    }
     const files = (await IOUtils.getChildren(PICTURE_DIR, { ignoreAbsent: true })).filter((file) => file.endsWith(".webp"));
     for (const file of files) {
       pictureFiles.add(PathUtils.filename(file));
@@ -152,14 +168,24 @@
     if (!keepsPictureOf(url)) {
       return;
     }
+    const cleared = picturesCleared;
     pictureSaved.set(url, Date.now());
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
     if (!blob) {
       return;
     }
     const name = pictureName(url);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
     await IOUtils.makeDirectory(PICTURE_DIR, { ignoreExisting: true });
-    await IOUtils.write(PathUtils.join(PICTURE_DIR, name), new Uint8Array(await blob.arrayBuffer()));
+    // (checked right before the write: files are written and removed in the order asked,
+    // so one asked for before the history was cleared goes with the rest)
+    if (cleared !== picturesCleared) {
+      return;
+    }
+    await IOUtils.write(PathUtils.join(PICTURE_DIR, name), bytes);
+    if (cleared !== picturesCleared) {
+      return;
+    }
     pictureFiles.add(name);
     forgetPicture(name);
   }
@@ -583,6 +609,7 @@
     }
     quietZenFolderPopup();
     readPictureList().catch((err) => noteError("hover card: saved pictures", err));
+    onHistoryCleared(() => forgetPictures().catch((err) => noteError("hover card: clear pictures", err)));
     gBrowser.tabContainer.addEventListener("TabSelect", (event) => keepPictureOf(event.detail?.previousTab));
     let card = null;
     let folderCard = null;
