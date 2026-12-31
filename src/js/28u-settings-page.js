@@ -277,7 +277,12 @@
     overlay.remove();
   }
 
+  let settingsOpening = false;
   async function showLumeSettings() {
+    // (asked for twice before the list was read, two panels opened, one over the other)
+    if (settingsOpening) {
+      return;
+    }
     const open = document.getElementById("lume-settings");
     if (open && !open.hasAttribute("closing")) {
       return;
@@ -286,7 +291,13 @@
     if (open) {
       removeSettingsPanel(open);
     }
-    const list = await loadSettingsList();
+    let list;
+    settingsOpening = true;
+    try {
+      list = await loadSettingsList();
+    } finally {
+      settingsOpening = false;
+    }
     const platform = { macosx: "macos", win: "windows" }[AppConstants.platform] || "linux";
     let values = settingValues(list);
     const news = newSettings(list);
