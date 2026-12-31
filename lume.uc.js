@@ -10592,6 +10592,10 @@
 
   const splitEssentialsOn = () => Services.prefs.getBoolPref(SPLIT_PREF, true);
 
+  // gBrowser.tabs covers only the space you're in and its essentials. A split
+  // can be open in another space, so every space's tabs are looked through.
+  const everyTab = () => [...new Set([...(window.gZenWorkspaces?.allStoredTabs || []), ...gBrowser.tabs])];
+
   function sessionValue(tab, key) {
     try {
       return window.SessionStore?.getCustomTabValue(tab, key) || "";
@@ -10631,11 +10635,11 @@
     setSessionValue(tab, SPLIT_DATA, data ? JSON.stringify(data) : "");
   }
 
-  const splitEssentials = () => gBrowser.tabs.filter((tab) => splitDataOf(tab));
+  const splitEssentials = () => everyTab().filter((tab) => splitDataOf(tab));
 
   function pairOf(id) {
     const pair = {};
-    for (const tab of gBrowser.tabs) {
+    for (const tab of everyTab()) {
       if (!tab.closing && tab.getAttribute(SPLIT_OF) === id) {
         pair[tab.getAttribute(SPLIT_SIDE) === "b" ? "b" : "a"] = tab;
       }
@@ -11129,7 +11133,7 @@
   function clearDeadRows() {
     for (const row of goneEssentials) {
       // removed without animation, so one still showing after that is dead
-      if (row.closing || !row.isConnected || !gBrowser.tabs.includes(row)) {
+      if (row.closing || !row.isConnected || !everyTab().includes(row)) {
         goneEssentials.delete(row);
         if (row.isConnected) {
           row.remove();
@@ -11211,7 +11215,7 @@
     // and after any drag, or on switching tabs, anything missed is tidied.
     const sweepReleased = () => {
       clearDeadRows();
-      for (const tab of gBrowser.tabs) {
+      for (const tab of everyTab()) {
         if (tab.lumeSplit?.id && !tab.closing && !tab.hasAttribute("zen-essential")) {
           splitBackToList(tab);
         }
@@ -11285,7 +11289,7 @@
     const restore = () => {
       const on = splitEssentialsOn();
       const ids = new Set();
-      for (const tab of gBrowser.tabs) {
+      for (const tab of everyTab()) {
         const data = splitDataOf(tab);
         if (data && on) {
           ids.add(data.id);
@@ -11294,16 +11298,37 @@
         }
         drawSplitTile(tab);
       }
-      for (const tab of gBrowser.tabs) {
+      // Lume 3.1.0 could open a second split of the same essential in another space,
+      // hidden there with no way to it: one stays the essential's (the space you're in
+      // comes first), and any other is an ordinary split in its space's tab list
+      const pairs = new Map();
+      for (const tab of everyTab()) {
         const id = tab.getAttribute(SPLIT_OF) || sessionValue(tab, SPLIT_OF);
         if (!id) {
           continue;
         }
-        if (ids.has(id)) {
-          tab.setAttribute(SPLIT_OF, id);
-          tab.setAttribute(SPLIT_SIDE, sessionValue(tab, SPLIT_SIDE) || tab.getAttribute(SPLIT_SIDE) || "a");
-        } else {
+        if (!ids.has(id)) {
           untagPairTab(tab);
+          continue;
+        }
+        const side = sessionValue(tab, SPLIT_SIDE) || tab.getAttribute(SPLIT_SIDE) || "a";
+        const space = tab.getAttribute("zen-workspace-id") || "";
+        const spaces = pairs.get(id) || pairs.set(id, new Map()).get(id);
+        const halves = spaces.get(space) || spaces.set(space, []).get(space);
+        halves.push({ tab, side });
+      }
+      for (const [id, spaces] of pairs) {
+        const found = [...spaces.values()];
+        const kept = found.find((halves) => new Set(halves.map(({ side }) => side)).size === 2) || found[0];
+        for (const halves of found) {
+          for (const { tab, side } of halves) {
+            if (halves === kept) {
+              tab.setAttribute(SPLIT_OF, id);
+              tab.setAttribute(SPLIT_SIDE, side);
+            } else {
+              untagPairTab(tab);
+            }
+          }
         }
       }
       syncSplitSelection();
