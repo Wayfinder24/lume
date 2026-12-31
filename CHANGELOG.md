@@ -4,6 +4,17 @@ Every release of Lume, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] — 2026-12-31
+
+### Added
+
+- Container Rim: tabs and essentials in a container are marked in its colour, as
+  a soft wash with a short mark at the edge, the mark alone, or an outline, in
+  place of Zen's thin line. Sleeping tabs keep the colour, fainter, and each
+  half of a split essential tile takes its own site's container while the split
+  is open. Tabs in their space's own container can be left out. On by default,
+  under "Tabs and essentials" in Lume Settings.
+
 ## [3.0.1] — 2026-12-30
 
 ### Added

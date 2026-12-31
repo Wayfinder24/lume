@@ -10717,7 +10717,7 @@
     setStyle(essential, "--lume-split-glow", icon ? cssUrl(icon) : null);
   }
 
-  // Container colours (34-container-colours.css): each half takes the container of its
+  // Container Rim (34-container-rim.css): each half takes the container of its
   // own tab, while the split is open. The tile's own tab never loads, so it has none
   // that means anything.
   function paintSplitContainers(essential) {
@@ -23163,8 +23163,8 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     "lume.essentials.two-per-row": ["Two essentials per row", "For a narrower sidebar."],
     "lume.essentials.fill-row": ["Stretch the last essential", "It fills the rest of its row."],
     "lume.essentials.split": ["Lume's split essentials", "A split added to the essentials gets Lume's tile. Off: Zen's own split essential."],
-    "lume.containers.highlight": ["Container colours", "Tabs and essentials in a container are marked in its colour. Sleeping ones keep it, fainter."],
-    "lume.containers.style": ["Container colour style", ""],
+    "lume.containers.highlight": ["Container Rim", "Tabs and essentials in a container are marked in its colour. Sleeping ones keep it, fainter."],
+    "lume.containers.style": ["Container Rim style", ""],
     "lume.containers.skip-space-default": ["Leave out a space's own container", "No colour on tabs in the container their space opens new tabs in. Essentials keep theirs."],
     "lume.sidebar.text-size": ["Sidebar text size", ""],
     "lume.sidebar.space-label": ["Space name and icon", "Where the open space's name and icon show. Hidden, or the icon only, the spaces at the foot of the sidebar keep their icons."],

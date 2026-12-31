@@ -308,14 +308,14 @@
   },
   {
     "type": "checkbox",
-    "label": "Container colours: tabs in a container are marked in its colour",
+    "label": "Container Rim: tabs in a container are marked in its colour",
     "property": "lume.containers.highlight",
     "defaultValue": true,
     "since": "3.1.0"
   },
   {
     "type": "dropdown",
-    "label": "Container colours' style",
+    "label": "Container Rim style",
     "property": "lume.containers.style",
     "defaultValue": "wash",
     "since": "3.1.0",
@@ -344,7 +344,7 @@
   },
   {
     "type": "checkbox",
-    "label": "Container colours leave out tabs in their space's own container",
+    "label": "Container Rim leaves out tabs in their space's own container",
     "property": "lume.containers.skip-space-default",
     "defaultValue": false,
     "since": "3.1.0",

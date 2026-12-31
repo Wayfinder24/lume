@@ -11680,7 +11680,7 @@ zen-workspace-creation {
   opacity: 0.72 !important;
 }
 
-/* Container colours (lume.containers.highlight): a tab in a container is marked in its
+/* Container Rim (lume.containers.highlight): a tab in a container is marked in its
  * container's colour. Firefox puts usercontextid and identity-color-* on the tab, and the
  * class sets --identity-icon-color.
  *

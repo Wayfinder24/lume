@@ -206,7 +206,7 @@
     setStyle(essential, "--lume-split-glow", icon ? cssUrl(icon) : null);
   }
 
-  // Container colours (34-container-colours.css): each half takes the container of its
+  // Container Rim (34-container-rim.css): each half takes the container of its
   // own tab, while the split is open. The tile's own tab never loads, so it has none
   // that means anything.
   function paintSplitContainers(essential) {
