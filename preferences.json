@@ -658,20 +658,6 @@
   },
   {
     "type": "checkbox",
-    "label": "Also respect Zen's legacy zen.tab-unloader.excluded-urls list",
-    "property": "lume.sleeper.respect-zen-excluded",
-    "defaultValue": true,
-    "conditions": [
-      {
-        "if": {
-          "property": "lume.features.tab-sleeper",
-          "value": true
-        }
-      }
-    ]
-  },
-  {
-    "type": "checkbox",
     "label": "Dim and desaturate unloaded tabs",
     "property": "lume.sleeper.dim-unloaded",
     "defaultValue": true,

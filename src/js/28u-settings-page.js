@@ -137,7 +137,6 @@
     "lume.sleeper.ignore-private": ["Leave private windows alone", ""],
     "lume.sleeper.persist-protection": ["Remember protected tabs", "Across restarts."],
     "lume.sleeper.whitelist": ["Never sleep these sites", "Domains, separated by commas or new lines. *.notion.so covers its subdomains."],
-    "lume.sleeper.respect-zen-excluded": ["Also use Zen's excluded list", "zen.tab-unloader.excluded-urls, matched by site."],
     "lume.sleeper.dim-unloaded": ["Dim unloaded tabs", "Grey and faint until you open them."],
     "lume.sleeper.force-discard": ["Unload tabs with open dialogs", "May lose unsaved work. Leave-page warnings are still respected."],
     "lume.sleeper.debug": ["Sleeper log", "Writes each check's decisions to the Browser Console."],

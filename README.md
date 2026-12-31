@@ -54,7 +54,7 @@ Lume unloads tabs you aren't using, across every Zen workspace, through the brow
 - **Zen-aware protections.** Essentials, pinned tabs, split views and multi-selected tabs, Glance, placeholders, audible, picture-in-picture, sharing and WebRTC tabs, tabs with DevTools open, and private windows are left alone — each switchable.
 - **Sleep-safe.** Idle timers shift with the clock across OS sleep or hibernation, so waking your laptop doesn't unload everything at once. A tab Zen declines to discard gets a 15-minute cooldown instead of being asked again every sweep.
 - **Per-tab protection.** Right-click a tab → **Tab Sleeper → Protect Tab from Auto-Unload**. A small amber dot marks it, and it survives a restart.
-- **Whitelist.** Domains that never sleep: `github.com, *.notion.so`. Zen's legacy `zen.tab-unloader.excluded-urls` list is respected too.
+- **Whitelist.** Domains that never sleep: `github.com, *.notion.so`.
 - **Dimmed while asleep.** Unloaded tabs go grey and faint so they read as asleep at a glance.
 - **Right-click controls.** The same **Tab Sleeper** menu carries a live status line, one-click whitelisting, a pause for this session, **Sweep Idle Tabs Now** and **Unload Other Tabs in Space**.
 
@@ -112,7 +112,6 @@ Open **Lume Settings** from the **⋯** menu, or find them under Lume in Sine. A
 | Remember per-tab protection across browser restarts | On |
 | **Exceptions & appearance** | — |
 | Domain whitelist | (empty) |
-| Also respect Zen's legacy `zen.tab-unloader.excluded-urls` list | On |
 | Dim and desaturate unloaded tabs | On |
 | **Advanced** | — |
 | Force discard tabs with open dialogs (may lose unsaved work) | Off |

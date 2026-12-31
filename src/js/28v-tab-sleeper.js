@@ -9,7 +9,6 @@
 
   const tabSleeper = (() => {
     const PREF = "lume.sleeper.";
-    const ZEN_EXCLUDED_PREF = "zen.tab-unloader.excluded-urls";
     const PROTECTED = "data-lume-sleeper-protected";
     const PROTECTED_SS_KEY = "lume-sleeper-protected";
     const RUNNING = "data-lume-sleeper";
@@ -61,14 +60,6 @@
     function stringPref(name, fallback = "") {
       try {
         return Services.prefs.getStringPref(PREF + name, fallback);
-      } catch {
-        return fallback;
-      }
-    }
-
-    function rawStringPref(fullName, fallback = "") {
-      try {
-        return Services.prefs.getStringPref(fullName, fallback);
       } catch {
         return fallback;
       }
@@ -773,32 +764,31 @@
 
     function getCompiledWhitelist() {
       const ownRaw = stringPref("whitelist");
-      const respectZen = boolPref("respect-zen-excluded", true);
-      const zenRaw = respectZen ? rawStringPref(ZEN_EXCLUDED_PREF) : "";
-      if (
-        whitelistCache &&
-        whitelistCache.ownRaw === ownRaw &&
-        whitelistCache.respectZen === respectZen &&
-        whitelistCache.zenRaw === zenRaw
-      ) {
-        return whitelistCache;
+      if (whitelistCache?.ownRaw !== ownRaw) {
+        whitelistCache = { ownRaw, ownRules: parseWhitelistRules(ownRaw) };
       }
-      whitelistCache = {
-        ownRaw,
-        respectZen,
-        zenRaw,
-        ownRules: parseWhitelistRules(ownRaw),
-        zenRules: respectZen ? parseWhitelistRules(zenRaw) : [],
-      };
       return whitelistCache;
     }
 
     function findWhitelistMatch(hostname, compiled = getCompiledWhitelist()) {
-      const own = matchWhitelistRules(hostname, compiled.ownRules);
-      if (own) return { source: "own", rule: own };
-      const zen = matchWhitelistRules(hostname, compiled.zenRules);
-      if (zen) return { source: "zen", rule: zen };
-      return null;
+      return matchWhitelistRules(hostname, compiled.ownRules);
+    }
+
+    // Zen's own tab unloader is gone, and with it the list of sites it left alone, which the
+    // sleeper read too. One still saved from then is added to the sleeper's own list, once.
+    function takeInZenList() {
+      if (boolPref("zen-list-taken-in", false)) return;
+      Services.prefs.setBoolPref(PREF + "zen-list-taken-in", true);
+      if (!boolPref("respect-zen-excluded", true)) return;
+      const own = stringPref("whitelist");
+      const listed = new Set(parseWhitelistRules(own).map(rule => rule.raw));
+      const sites = parseWhitelistRules(Services.prefs.getStringPref("zen.tab-unloader.excluded-urls", ""))
+        .map(rule => rule.raw)
+        .filter(site => !listed.has(site));
+      if (sites.length) {
+        const kept = own.split(/[,\n]+/).map(entry => entry.trim()).filter(Boolean);
+        Services.prefs.setStringPref(PREF + "whitelist", [...kept, ...sites].join(", "));
+      }
     }
 
     function readEvalConfig() {
@@ -1581,14 +1571,7 @@
       if (name === PREF + "sweep-interval" && startupSettled) resetTimer();
       if (name === PREF + "dim-unloaded") updateDimming();
       if (name === PREF + "debug") debugEnabled = null;
-      if (name === PREF + "whitelist" || name === PREF + "respect-zen-excluded") {
-        whitelistCache = null;
-      }
-    }
-
-    function onZenExcludedPrefChanged() {
-      prefVersion++;
-      whitelistCache = null;
+      if (name === PREF + "whitelist") whitelistCache = null;
     }
 
     function getTabStatusLabel(tab, windows = null) {
@@ -1733,6 +1716,7 @@
       running = true;
       const myRun = ++run;
       root.setAttribute(RUNNING, "");
+      takeInZenList();
 
       const now = Date.now();
       const others = otherWindows();
@@ -1804,7 +1788,6 @@
 
       attachWorkspaceListener();
       Services.prefs.addObserver(PREF, onPrefChanged);
-      Services.prefs.addObserver(ZEN_EXCLUDED_PREF, onZenExcludedPrefChanged);
 
       window.lumeSleeperStatus = getTabStatusLabel;
       updateDimming();
@@ -1849,7 +1832,6 @@
       gapIntervalMs = 0;
       hadOtherWindows = false;
       Services.prefs.removeObserver(PREF, onPrefChanged);
-      Services.prefs.removeObserver(ZEN_EXCLUDED_PREF, onZenExcludedPrefChanged);
       gBrowser.tabContainer?.removeEventListener("TabSelect", rememberSelection);
       gBrowser.tabContainer?.removeEventListener("TabOpen", onTabOpen);
       gBrowser.tabContainer?.removeEventListener("TabClose", onTabClose);
@@ -1903,7 +1885,7 @@
     // The tab menu's whitelist item adds or removes the tab's own host.
     function toggleWhitelist(hostname) {
       const match = findWhitelistMatch(hostname);
-      if (match && !(match.source === "own" && !match.rule.isWildcard)) return;
+      if (match?.isWildcard) return;
       Services.prefs.setStringPref(
         PREF + "whitelist",
         updateWhitelistString(stringPref("whitelist"), hostname, match ? "remove" : "add")

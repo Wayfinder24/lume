@@ -21,10 +21,7 @@
     const whitelistChange = (windows) => {
       const sites = [...new Set(contextTabs().map((tab) => tabSleeper.hostnameOf(tab, windows)).filter(Boolean))];
       const add = sites.filter((site) => !tabSleeper.whitelistMatch(site));
-      const remove = sites.filter((site) => {
-        const match = tabSleeper.whitelistMatch(site);
-        return match?.source === "own" && !match.rule.isWildcard;
-      });
+      const remove = sites.filter((site) => tabSleeper.whitelistMatch(site)?.isWildcard === false);
       return { sites, add, remove };
     };
     const whitelistLabel = ({ sites, add, remove }) => {
@@ -38,8 +35,7 @@
       if (remove.length) {
         return `Remove ${named(remove)} from Whitelist`;
       }
-      const match = tabSleeper.whitelistMatch(sites[0]);
-      return `${match.source === "zen" ? "Excluded by Zen" : "Whitelisted by"} ${match.rule.raw}`;
+      return `Whitelisted by ${tabSleeper.whitelistMatch(sites[0]).raw}`;
     };
 
     const updateLabel = () => {
