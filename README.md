@@ -18,6 +18,10 @@ Lume works with all three of Zen's layouts: **Sidebar and Top Toolbar**, **Only 
 
 Two mods that used to live apart, folded into one: the look of [Zia](https://github.com/z1n-k/zia) and the tab sleeper that unloads what you aren't using. One settings page, in the **⋯** menu. One thing to keep up with Zen.
 
+## Container Rim
+
+Tabs and essentials in a [container](https://support.mozilla.org/kb/containers) are marked in its colour: a soft wash with a short mark at the edge or with an outline, the mark on its own, or the outline on its own. A sleeping tab keeps its colour, fainter, and each half of a split essential tile takes its own site's container. If a space opens new tabs in a container, you can leave those tabs unmarked.
+
 ## The sleeper
 
 Lume unloads tabs you aren't using, across every Zen workspace, through the browser's own discard pipeline. Nothing extra runs in the page, there is no build step at runtime, and turning the mod off in Sine leaves the tabs loaded.

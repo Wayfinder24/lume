@@ -307,6 +307,61 @@
     "defaultValue": true
   },
   {
+    "type": "checkbox",
+    "label": "Container Rim: tabs in a container are marked in its colour",
+    "property": "lume.containers.highlight",
+    "defaultValue": true,
+    "since": "3.1.0"
+  },
+  {
+    "type": "dropdown",
+    "label": "Container Rim style",
+    "property": "lume.containers.style",
+    "defaultValue": "wash",
+    "since": "3.1.0",
+    "options": [
+      {
+        "label": "Wash and edge mark",
+        "value": "wash"
+      },
+      {
+        "label": "Wash and outline",
+        "value": "wash-outline"
+      },
+      {
+        "label": "Edge mark only",
+        "value": "bar"
+      },
+      {
+        "label": "Outline",
+        "value": "outline"
+      }
+    ],
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.containers.highlight",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "label": "Container Rim leaves out tabs in their space's own container",
+    "property": "lume.containers.skip-space-default",
+    "defaultValue": false,
+    "since": "3.1.0",
+    "conditions": [
+      {
+        "if": {
+          "property": "lume.containers.highlight",
+          "value": true
+        }
+      }
+    ]
+  },
+  {
     "type": "separator",
     "label": "Tab sleeper",
     "id": "lume-section-sleeper"

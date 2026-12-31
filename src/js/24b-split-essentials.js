@@ -123,6 +123,7 @@
     fillSplitHalves(content, [data.a, data.b]);
     essential.setAttribute("lume-split-tile", "true");
     paintSplitGlow(essential);
+    paintSplitContainers(essential);
   }
 
   // The two halves (icon and title each) inside a tab's content: the tile
@@ -178,6 +179,12 @@
       proxy.style.removeProperty("--lume-split-glow");
     }
     fillSplitHalves(content, tabs.map((t) => ({ icon: tabIcon(t), title: t.label })));
+    ["a", "b"].forEach((side, i) => {
+      const half = content.querySelector(`:scope > .lume-split-half[side="${side}"]`);
+      if (half) {
+        applyHalfContainer(half, containerClassOf(tabs[i]), isTabAsleep(tabs[i]));
+      }
+    });
     proxy.setAttribute("lume-split-tile", "true");
   }
 
@@ -189,6 +196,14 @@
       return;
     }
     fillSplitHalves(content, [data.a, data.b]);
+    const pair = pairOf(data.id);
+    for (const side of ["a", "b"]) {
+      const half = content.querySelector(`:scope > .lume-split-half[side="${side}"]`);
+      const tab = pair[side];
+      if (half) {
+        applyHalfContainer(half, containerClassOf(tab, data[side]?.userContextId), !!(tab && isTabAsleep(tab)));
+      }
+    }
     copy.setAttribute("lume-split-tile", "true");
     // the copy's styles were cleared: keep the tile's colour
     const glow = essential.style.getPropertyValue("--lume-split-glow");
@@ -206,6 +221,79 @@
     setStyle(essential, "--lume-split-glow", icon ? cssUrl(icon) : null);
   }
 
+  // Container Rim (34-container-rim.css): each half takes the container of its
+  // own tab, falling back to the id saved with the split essential when closed or
+  // after a restart. The tile's own tab never loads, so its own container means nothing.
+  function tabContextId(tab) {
+    const id = Number(tab?.getAttribute?.("usercontextid"));
+    return id > 0 ? id : 0;
+  }
+
+  function colorClassForContext(id) {
+    if (!(id > 0)) {
+      return "";
+    }
+    try {
+      const color = window.ContextualIdentityService?.getPublicIdentityFromId?.(id)?.color;
+      return color ? `identity-color-${color}` : "";
+    } catch (err) {
+      return "";
+    }
+  }
+
+  function containerClassOf(tab, savedContextId = 0) {
+    if (tab) {
+      const fromClass = [...tab.classList].find((name) => name.startsWith("identity-color-"));
+      return fromClass || colorClassForContext(tabContextId(tab));
+    }
+    return colorClassForContext(Number(savedContextId) || 0);
+  }
+
+  function isTabAsleep(tab) {
+    if (!tab || tab.selected) {
+      return false;
+    }
+    const page = tab.getAttribute("data-lume-sleeper-page");
+    return page === "unloaded" || ((tab.hasAttribute("pending") || tab.hasAttribute("discarded")) && page !== "loaded");
+  }
+
+  function applyHalfContainer(half, color, asleep = false) {
+    for (const old of [...half.classList]) {
+      if (old.startsWith("identity-color-") && old !== color) {
+        half.classList.remove(old);
+      }
+    }
+    if (color) {
+      half.classList.add(color);
+    }
+    setAttr(half, "lume-container", color ? "true" : null);
+    setAttr(half, "lume-container-asleep", color && asleep ? "true" : null);
+  }
+
+  function paintSplitContainers(essential) {
+    const data = splitDataOf(essential);
+    if (!data) {
+      return;
+    }
+    const pair = pairOf(data.id);
+    let next = null;
+    for (const half of essential.querySelectorAll(":scope > .tab-stack > .tab-content > .lume-split-half")) {
+      const side = half.getAttribute("side") === "b" ? "b" : "a";
+      const tab = pair[side];
+      if (tab && data[side]) {
+        const contextId = tabContextId(tab);
+        if (data[side].userContextId !== contextId) {
+          next = next || { ...data };
+          next[side] = { ...data[side], userContextId: contextId };
+        }
+      }
+      applyHalfContainer(half, containerClassOf(tab, data[side]?.userContextId), !!(tab && isTabAsleep(tab)));
+    }
+    if (next) {
+      saveSplitData(essential, next);
+    }
+  }
+
   // Selected look while its split is showing
   function syncSplitSelection() {
     const selected = gBrowser.selectedTab;
@@ -220,6 +308,7 @@
         essential.removeAttribute("lume-split-focus");
       }
       paintSplitGlow(essential);
+      paintSplitContainers(essential);
       if (on !== essential.hasAttribute("visuallyselected")) {
         essential._visuallySelected = on;
       }
@@ -236,12 +325,30 @@
     return pairOf(data.id)[side] || null;
   }
 
-  function addTabFor(url) {
-    return gBrowser.addTab(url || "about:blank", {
+  function addTabFor(url, userContextId) {
+    const options = {
       triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
       inBackground: true,
       skipAnimation: true,
-    });
+    };
+    // Named, so Zen's "force container tabs to their space" can't send a half elsewhere
+    const space = window.gZenWorkspaces?.activeWorkspace;
+    if (space) {
+      options.zenWorkspaceId = space;
+    }
+    // A saved 0 is "no container", and is passed as one or Zen gives the tab the
+    // space's. Splits saved before containers were kept have no id: Zen's choice.
+    if (userContextId !== undefined) {
+      const id = Number(userContextId);
+      try {
+        if (id === 0 || window.ContextualIdentityService?.getPublicIdentityFromId?.(id)) {
+          options.userContextId = id;
+        }
+      } catch (err) {
+        noteError("split essentials: container", err);
+      }
+    }
+    return gBrowser.addTab(url || "about:blank", options);
   }
 
   // Shows an essential's split, making it first if it's gone
@@ -267,8 +374,8 @@
           gBrowser.removeTab(leftover, { animate: false });
         }
       }
-      a = addTabFor(data.a?.url);
-      b = addTabFor(data.b?.url);
+      a = addTabFor(data.a?.url, data.a?.userContextId);
+      b = addTabFor(data.b?.url, data.b?.userContextId);
       tagPairTab(a, data.id, "a");
       tagPairTab(b, data.id, "b");
       window.gZenViewSplitter?.splitTabs([a, b], "vsep", side === "b" ? 1 : 0);
@@ -368,8 +475,8 @@
     }
     saveSplitData(essential, {
       id,
-      a: { url: tabUrl(a), title: a.label, icon: tabIcon(a) },
-      b: { url: tabUrl(b), title: b.label, icon: tabIcon(b) },
+      a: { url: tabUrl(a), title: a.label, icon: tabIcon(a), userContextId: tabContextId(a) },
+      b: { url: tabUrl(b), title: b.label, icon: tabIcon(b), userContextId: tabContextId(b) },
     });
     tagPairTab(a, id, "a");
     tagPairTab(b, id, "b");
@@ -410,8 +517,8 @@
             gBrowser.removeTab(leftover, { animate: false });
           }
         }
-        a = addTabFor(data.a?.url);
-        b = addTabFor(data.b?.url);
+        a = addTabFor(data.a?.url, data.a?.userContextId);
+        b = addTabFor(data.b?.url, data.b?.userContextId);
         window.gZenViewSplitter?.splitTabs([a, b], "vsep", -1, { activate: false });
       }
       const space = essential.getAttribute("zen-workspace-id") || window.gZenWorkspaces?.activeWorkspace;
@@ -547,12 +654,26 @@
       }
     };
     new MutationObserver((records) => {
+      const changed = new Set();
       for (const { target } of records) {
         if (target.lumeSplit?.id && !target.hasAttribute("zen-essential")) {
           setTimeout(() => splitBackToList(target), 120);
         }
+        if (target.hasAttribute?.(SPLIT_OF)) {
+          const essential = essentialFor(target);
+          if (essential) {
+            changed.add(essential);
+          }
+        }
       }
-    }).observe(container, { subtree: true, attributes: true, attributeFilter: ["zen-essential", "pinned"] });
+      for (const essential of changed) {
+        paintSplitContainers(essential);
+      }
+    }).observe(container, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["zen-essential", "pinned", "pending", "discarded", "data-lume-sleeper-page", "usercontextid"],
+    });
     window.addEventListener("dragend", () => setTimeout(sweepReleased, 400), true);
     window.addEventListener("drop", () => setTimeout(sweepReleased, 400), true);
 
