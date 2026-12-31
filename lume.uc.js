@@ -25969,6 +25969,35 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     let items = null;
 
     const contextTab = () => window.TabContextMenu?.contextTab ?? null;
+    // every selected tab, when the one clicked is among them
+    const contextTabs = () => window.TabContextMenu?.contextTabs ?? [contextTab()].filter(Boolean);
+    const protectable = () => contextTabs().filter((tab) => !tabSleeper.isPlaceholderOrGlance(tab));
+
+    // What the whitelist item does for those tabs' sites: adds the ones not covered yet or,
+    // with none left to add, takes out the ones listed by name.
+    const whitelistChange = (windows) => {
+      const sites = [...new Set(contextTabs().map((tab) => tabSleeper.hostnameOf(tab, windows)).filter(Boolean))];
+      const add = sites.filter((site) => !tabSleeper.whitelistMatch(site));
+      const remove = sites.filter((site) => {
+        const match = tabSleeper.whitelistMatch(site);
+        return match?.source === "own" && !match.rule.isWildcard;
+      });
+      return { sites, add, remove };
+    };
+    const whitelistLabel = ({ sites, add, remove }) => {
+      const named = (list) => (list.length === 1 ? list[0] : `${list.length} Domains`);
+      if (!sites.length) {
+        return "Whitelist Domain (unavailable)";
+      }
+      if (add.length) {
+        return `Whitelist ${named(add)}`;
+      }
+      if (remove.length) {
+        return `Remove ${named(remove)} from Whitelist`;
+      }
+      const match = tabSleeper.whitelistMatch(sites[0]);
+      return `${match.source === "zen" ? "Excluded by Zen" : "Whitelisted by"} ${match.rule.raw}`;
+    };
 
     const updateLabel = () => {
       menu?.setAttribute("label", tabSleeper.isPaused() ? "Tab Sleeper (Paused)" : "Tab Sleeper");
@@ -25987,25 +26016,19 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       const tab = contextTab();
       const others = tabSleeper.otherWindows();
       items.status.setAttribute("label", tabSleeper.statusOf(tab, others));
-      items.protect.disabled = !tab || tabSleeper.isPlaceholderOrGlance(tab);
+      const tabs = protectable();
+      items.protect.disabled = !tabs.length;
+      items.protect.setAttribute("label", `Protect ${tabs.length > 1 ? `${tabs.length} Tabs` : "Tab"} from Auto-Unload`);
       // Presence, not value: menuitem[checked] > .menu-icon draws the tick for checked="false" too.
-      items.protect.toggleAttribute("checked", tabSleeper.isProtectedTab(tab, { mutate: false, windows: others }));
+      items.protect.toggleAttribute(
+        "checked",
+        !!tabs.length && tabs.every((one) => tabSleeper.isProtectedTab(one, { mutate: false, windows: others }))
+      );
       items.pause.toggleAttribute("checked", tabSleeper.isPaused());
 
-      const hostname = tab ? tabSleeper.hostnameOf(tab, others) : null;
-      const match = hostname ? tabSleeper.whitelistMatch(hostname) : null;
-      const own = match?.source === "own" && !match.rule.isWildcard;
-      items.whitelist.disabled = !hostname || (!!match && !own);
-      items.whitelist.setAttribute(
-        "label",
-        !hostname
-          ? "Whitelist Domain (unavailable)"
-          : own
-            ? `Remove ${hostname} from Whitelist`
-            : match
-              ? `${match.source === "zen" ? "Excluded by Zen" : "Whitelisted by"} ${match.rule.raw}`
-              : `Whitelist ${hostname}`
-      );
+      const change = whitelistChange(others);
+      items.whitelist.disabled = !change.add.length && !change.remove.length;
+      items.whitelist.setAttribute("label", whitelistLabel(change));
     };
 
     const item = (popup, id, label, command, type) => {
@@ -26041,18 +26064,18 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         "protect",
         "Protect Tab from Auto-Unload",
         () => {
-          const tab = contextTab();
-          if (tab) {
-            tabSleeper.setTabProtected(tab, !tabSleeper.isProtectedTab(tab));
+          const tabs = protectable();
+          const protect = !tabs.every((tab) => tabSleeper.isProtectedTab(tab));
+          for (const tab of tabs) {
+            tabSleeper.setTabProtected(tab, protect);
           }
         },
         "checkbox"
       );
       const whitelist = item(popup, "whitelist", "Whitelist Domain", () => {
-        const tab = contextTab();
-        const hostname = tab && tabSleeper.hostnameOf(tab);
-        if (hostname) {
-          tabSleeper.toggleWhitelist(hostname);
+        const { add: adding, remove: removing } = whitelistChange();
+        for (const site of adding.length ? adding : removing) {
+          tabSleeper.toggleWhitelist(site);
         }
       });
       popup.append(document.createXULElement("menuseparator"));
