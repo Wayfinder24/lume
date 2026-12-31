@@ -4,7 +4,9 @@
 
 A [Sine](https://github.com/CosmoCreeper/Sine) mod for Zen Browser: Zia's look, with the tab sleeper folded in.
 
-[Install](#install) · [The sleeper](#the-sleeper) · [Settings](#settings) · [Good to know](#good-to-know) · [Credits](#credits)
+[Install](#install) · [Container Rim](#container-rim) · [The sleeper](#the-sleeper) · [Settings](#settings) · [Good to know](#good-to-know) · [Credits](#credits)
+
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/hero.webp" width="800" alt="Zen with Lume: nemini.ai with the toolbar in the page's own near-black, and a sidebar with four essentials, tabs marked in their containers' colours and two tabs asleep"></p>
 
 ## Install
 
@@ -20,11 +22,32 @@ Two mods that used to live apart, folded into one: the look of [Zia](https://git
 
 ## Container Rim
 
-Tabs and essentials in a [container](https://support.mozilla.org/kb/containers) are marked in its colour: a soft wash with a short mark at the edge or with an outline, the mark on its own, or the outline on its own. A sleeping tab keeps its colour, fainter, and each half of a split essential tile takes its own site's container. If a space opens new tabs in a container, you can leave those tabs unmarked.
+Tabs and essentials in a [container](https://support.mozilla.org/kb/containers) are marked in its colour. There are four styles:
+
+- **Wash and edge mark** (the default): a soft wash of the colour, with a short mark at the tab's edge, or at the foot of an essential.
+- **Wash and outline**: the same wash, with an outline in place of the mark.
+- **Edge mark only**: the mark on its own.
+- **Outline**: the outline on its own.
+
+If you'd rather have none of it, turn **Container Rim** off and you're back to Zen's own thin line, at the top here:
+
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/container-rim.webp" width="290" alt="The same essentials and tabs five times, from top to bottom: Zen Default, Wash and edge mark, Wash and outline, Edge mark only, Outline"></p>
+
+**Split essentials.** Each half of a split essential tile keeps its own site's container, even while the split is closed. Here Figma is in Work and Spotify in Personal:
+
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/container-rim-split.webp" width="580" alt="Four essentials. The last is a split tile: its Figma half is orange, its Spotify half blue"></p>
+
+**Sleeping tabs.** A sleeping tab keeps its colour, fainter, for as long as unloaded tabs are dimmed (they are by default). Notion and Slack are both in Work, and Slack is asleep:
+
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/container-rim-sleep.webp" width="290" alt="A sidebar where the Notion and Slack tabs are both orange. Slack is asleep, and its orange is much fainter"></p>
+
+**A space's own container.** If a space opens its new tabs in a container, you can leave the tabs in that container unmarked. Essentials keep theirs.
 
 ## The sleeper
 
 Lume unloads tabs you aren't using, across every Zen workspace, through the browser's own discard pipeline. Nothing extra runs in the page, there is no build step at runtime, and turning the mod off in Sine leaves the tabs loaded.
+
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/tab-sleeper.webp" width="770" alt="The Tab Sleeper menu open on a protected Notion tab, which has an amber dot on its icon, with nemini.ai open. Two other tabs in the sidebar are asleep, grey and faint"></p>
 
 - **Oldest first, background workspaces first.** Every sweep (60 seconds by default), idle tabs in the workspace you're in (30 minutes) and in the others (10 minutes) become eligible; the longest-idle goes first.
 - **Keeps a floor.** At least 5 loaded regular tabs stay loaded across all workspaces by default. Essentials, pinned tabs, placeholders and Glance tabs don't count toward it, so they can't starve real working tabs.
@@ -53,6 +76,17 @@ Lume unloads tabs you aren't using, across every Zen workspace, through the brow
 ## Settings
 
 Open **Lume Settings** from the **⋯** menu, or find them under Lume in Sine. Almost everything can be switched off.
+
+<details>
+<summary>Container Rim settings and their defaults</summary>
+
+| Setting | Default |
+| --- | --- |
+| Container Rim: tabs in a container are marked in its colour | On |
+| Container Rim style (Wash and edge mark, Wash and outline, Edge mark only, Outline) | Wash and edge mark |
+| Container Rim leaves out tabs in their space's own container | Off |
+
+</details>
 
 <details>
 <summary>Tab sleeper settings and their defaults</summary>

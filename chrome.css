@@ -11604,6 +11604,13 @@ zen-workspace-creation {
   z-index: 2;
 }
 
+/* In the expanded sidebar Zen puts the gap between a tab's icon and its name inside the icon stack,
+ * as the icon's end margin: step back over it, or the badge lands on the name.
+ * Essentials (whole or split) have no name there, so no gap. */
+:root[data-lume-sleeper][zen-sidebar-expanded="true"] .tabbrowser-tab[data-lume-sleeper-protected="true"]:not([zen-essential], tab-group[zen-essential] *, [lume-split-tile]) .tab-icon-stack::after {
+  inset-inline-end: calc(var(--toolbarbutton-padding-inner, 10px) - 2px);
+}
+
 /* (inside the tile, rather than over its edge) */
 :root[data-lume-sleeper] .tabbrowser-tab[data-lume-sleeper-protected="true"][lume-split-tile] > .tab-stack > .tab-content::after {
   inset-block-end: 4px;
