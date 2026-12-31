@@ -26552,7 +26552,8 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       }
       tab.toggleAttribute("lume-no-unload", tab.pinned && !tab.hasAttribute("zen-essential") && !canUnload(tab));
     };
-    const markAll = () => gBrowser.tabs.forEach(mark);
+    // (every space's: gBrowser.tabs has only the open one's)
+    const markAll = () => everyTab().forEach(mark);
     for (const type of ["TabOpen", "TabPinned", "TabUnpinned", "TabSelect", "TabAttrModified"]) {
       gBrowser.tabContainer.addEventListener(type, (event) => mark(event.target));
     }
