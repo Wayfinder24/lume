@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: scripts/build.sh --check
+      - run: node --test tests/tab-sleeper-safety.test.cjs
       - run: |
           for file in src/js/*.js lume.uc.js actors/*.sys.mjs tidy-downloads/*.js; do
             node --check "$file" || exit 1
