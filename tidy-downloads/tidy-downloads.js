@@ -325,9 +325,11 @@ Instructions:
     // address: a data: one is the file itself, a file: one a folder of yours
     let page = "unknown";
     const web = [referrer, source].find((spec) => /^https?:/i.test(spec));
-    if (web) {
+    try {
       const url = new URL(web);
       page = `${url.hostname}${url.pathname}`.replace(/\/+$/, "");
+    } catch (err) {
+      // (no web address, or one that only starts like one)
     }
     let header = "unknown";
     // from a search engine's images, the search is what names the file
