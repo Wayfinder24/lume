@@ -32,9 +32,9 @@
     color: inherit;
   }
 
-  /* (over Firefox's own field colour, which follows the system's theme rather than the
-     space's: black on black in a dark space with a light system) */
-  & :is(input, textarea) {
+  /* (over Firefox's own colour for fields and dropdowns, which follows the system's theme
+     rather than the space's: black on black in a dark space with a light system) */
+  & :is(input, select, textarea) {
     color: inherit !important;
   }
 
