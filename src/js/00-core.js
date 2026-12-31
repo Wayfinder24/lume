@@ -34,6 +34,23 @@
     });
   }
 
+  // Something looked at again and again, but only while the window can be seen: minimised or
+  // wholly covered, it rests, and looks at once when it's back.
+  function everyWhileSeen(fn, ms) {
+    let timer = 0;
+    const set = () => {
+      clearInterval(timer);
+      timer = document.hidden ? 0 : setInterval(fn, ms);
+    };
+    document.addEventListener("visibilitychange", () => {
+      set();
+      if (!document.hidden) {
+        fn();
+      }
+    });
+    set();
+  }
+
   // Lume's items among Firefox's own in the tabs' right-click menu. Firefox sorts that menu as
   // it opens and gives up, with an error, on an item it doesn't know unless it comes after
   // all of its own: Lume's wait there, and take their place once it's sorted.

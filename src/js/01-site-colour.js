@@ -506,7 +506,7 @@
   }
 
   function watchColorDrift() {
-    setInterval(checkColor, CHECK_EVERY);
+    everyWhileSeen(checkColor, CHECK_EVERY);
     const soon = () => setTimeout(checkColor, 400);
     document.addEventListener("visibilitychange", soon);
     window.addEventListener("focus", soon);

@@ -238,7 +238,7 @@
     }
     window.addEventListener("dragend", () => setTimeout(soon, 450), true);
 
-    setInterval(update, 1000);
+    everyWhileSeen(update, 1000);
     soon();
   }
 

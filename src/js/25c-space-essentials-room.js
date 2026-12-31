@@ -53,7 +53,7 @@
       }
     };
     watch();
-    setInterval(watch, 5000);
+    everyWhileSeen(watch, 5000);
     fit();
   }
 

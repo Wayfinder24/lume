@@ -42,6 +42,23 @@
     });
   }
 
+  // Something looked at again and again, but only while the window can be seen: minimised or
+  // wholly covered, it rests, and looks at once when it's back.
+  function everyWhileSeen(fn, ms) {
+    let timer = 0;
+    const set = () => {
+      clearInterval(timer);
+      timer = document.hidden ? 0 : setInterval(fn, ms);
+    };
+    document.addEventListener("visibilitychange", () => {
+      set();
+      if (!document.hidden) {
+        fn();
+      }
+    });
+    set();
+  }
+
   // Lume's items among Firefox's own in the tabs' right-click menu. Firefox sorts that menu as
   // it opens and gives up, with an error, on an item it doesn't know unless it comes after
   // all of its own: Lume's wait there, and take their place once it's sorted.
@@ -640,7 +657,7 @@
   }
 
   function watchColorDrift() {
-    setInterval(checkColor, CHECK_EVERY);
+    everyWhileSeen(checkColor, CHECK_EVERY);
     const soon = () => setTimeout(checkColor, 400);
     document.addEventListener("visibilitychange", soon);
     window.addEventListener("focus", soon);
@@ -11554,7 +11571,7 @@
       }
     };
     watch();
-    setInterval(watch, 5000);
+    everyWhileSeen(watch, 5000);
     fit();
   }
 
@@ -18086,7 +18103,7 @@
         }
       },
     });
-    setInterval(photographShowing, GLANCE_THUMB_EVERY);
+    everyWhileSeen(photographShowing, GLANCE_THUMB_EVERY);
     photographShowing();
 
     // A tab with a glance: its close button, which sits over the picture,
@@ -26687,7 +26704,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     }
     window.addEventListener("dragend", () => setTimeout(soon, 450), true);
 
-    setInterval(update, 1000);
+    everyWhileSeen(update, 1000);
     soon();
   }
 
