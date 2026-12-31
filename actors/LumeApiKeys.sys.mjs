@@ -83,8 +83,13 @@ async function moveKeys() {
 const moveSoon = () => inTurn(moveKeys).catch((err) => console.error("[Lume] Couldn't move an API key:", err));
 const tell = (property) => Services.obs.notifyObservers(null, LumeApiKeys.CHANGED, property);
 
-// Saved passwords changed in Firefox itself, or by its sync: one of them, or a list
-function onLoginsChanged(subject) {
+// Saved passwords changed in Firefox itself: one of them, or a list. All of them removed, the
+// list has no names, and after an import it's empty: it can be any key then, so all are told of.
+function onLoginsChanged(subject, _topic, change) {
+  if (change === "removeAllLogins" || change === "importLogins") {
+    Object.keys(NAMES).forEach(tell);
+    return;
+  }
   const logins = subject instanceof Ci.nsIArray ? [...subject.enumerate(Ci.nsILoginInfo)] : [subject];
   const names = logins.filter((login) => login instanceof Ci.nsILoginInfo && login.origin === ORIGIN).map((login) => login.username);
   Object.keys(NAMES)
