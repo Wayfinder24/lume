@@ -6,7 +6,7 @@ A [Sine](https://github.com/CosmoCreeper/Sine) mod for Zen Browser: Zia's look, 
 
 [Install](#install) · [Container Rim](#container-rim) · [The sleeper](#the-sleeper) · [Settings](#settings) · [Good to know](#good-to-know) · [Credits](#credits)
 
-<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/hero.webp" width="800" alt="nemini.ai open in Zen with Lume: the toolbar takes the page's own near-black, so the two read as one"></p>
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/hero.webp" width="800" alt="Zen with Lume: nemini.ai with the toolbar in the page's own near-black, and a sidebar with four essentials, tabs marked in their containers' colours and two tabs asleep"></p>
 
 ## Install
 
@@ -47,7 +47,7 @@ If you'd rather have none of it, turn **Container Rim** off and you're back to Z
 
 Lume unloads tabs you aren't using, across every Zen workspace, through the browser's own discard pipeline. Nothing extra runs in the page, there is no build step at runtime, and turning the mod off in Sine leaves the tabs loaded.
 
-<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/tab-sleeper.webp" width="770" alt="The Tab Sleeper menu open on a protected Notion tab, which has an amber dot on its icon, with discord.com open. Two other tabs in the sidebar are asleep, grey and faint"></p>
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/tab-sleeper.webp" width="770" alt="The Tab Sleeper menu open on a protected Notion tab, which has an amber dot on its icon, with nemini.ai open. Two other tabs in the sidebar are asleep, grey and faint"></p>
 
 - **Oldest first, background workspaces first.** Every sweep (60 seconds by default), idle tabs in the workspace you're in (30 minutes) and in the others (10 minutes) become eligible; the longest-idle goes first.
 - **Keeps a floor.** At least 5 loaded regular tabs stay loaded across all workspaces by default. Essentials, pinned tabs, placeholders and Glance tabs don't count toward it, so they can't starve real working tabs.
