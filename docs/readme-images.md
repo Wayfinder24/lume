@@ -28,14 +28,17 @@ without a change on `main`. `theme.json` uses the same `hero.webp` as the mod's 
 
 ## In the README
 
-Shot for 3.1.0 in Zen Twilight 1.29t. These were taken on **Linux**, not macOS;
-the rest of the rules above hold. All five have the same space, essentials
-(YouTube, Reddit, Twitch, and Figma and Spotify as a split) and tabs. Where
-the open site shows, it's discord.com.
+Shot for 3.1.0, none of them on macOS:
+
+- `hero.webp` was taken on **Windows** and shows only the toolbar and the page,
+  without the sidebar.
+- The other four were taken on **Linux**, in Zen Twilight 1.29t. They have the
+  same space, essentials (YouTube, Reddit, Twitch, and Figma and Spotify as a
+  split) and tabs. Where the open site shows, it's discord.com.
 
 | File | Size | Shown at | What it shows |
 | --- | --- | --- | --- |
-| `hero.webp` | 1600×1000 | 800 | The whole window on discord.com: the toolbar coloured by the site, essentials, container colours and two sleeping tabs. First thing anyone sees |
+| `hero.webp` | 1600×1000 | 800 | nemini.ai's public landing page under Lume's toolbar, which takes the page's colour. First thing anyone sees |
 | `container-rim.webp` | 580×2370 | 290 | The same essentials and tabs five times, stacked: Zen Default, then the four Container Rim styles. Five Zen windows in one capture; the space's name says which style each has |
 | `container-rim-split.webp` | 1160×400 | 580 | A split essential tile among ordinary essentials, its halves in Work and Personal. Captured at 4×, so the tile shows at twice its real size |
 | `container-rim-sleep.webp` | 580×700 | 290 | Two tabs in Work side by side, one loaded and one asleep with its colour fainter. discord.com is the open tab |

@@ -6,7 +6,7 @@ A [Sine](https://github.com/CosmoCreeper/Sine) mod for Zen Browser: Zia's look, 
 
 [Install](#install) · [Container Rim](#container-rim) · [The sleeper](#the-sleeper) · [Settings](#settings) · [Good to know](#good-to-know) · [Credits](#credits)
 
-<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/hero.webp" width="800" alt="Zen with Lume: discord.com with the toolbar in the page's own black, and a sidebar with four essentials, tabs marked in their containers' colours and two tabs asleep"></p>
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/hero.webp" width="800" alt="nemini.ai open in Zen with Lume: the toolbar takes the page's own near-black, so the two read as one"></p>
 
 ## Install
 
