@@ -133,10 +133,11 @@
       return operator === "OR" ? results.some(Boolean) : results.every(Boolean);
     };
 
+    const keyInput = (doc, property) => doc.getElementById(property.replaceAll(".", "-"))?.querySelector("input");
     const apply = async (doc) => {
       const known = await loadRows();
       for (const pref of keys) {
-        const input = doc.getElementById(pref.property.replaceAll(".", "-"))?.querySelector("input");
+        const input = keyInput(doc, pref.property);
         if (input && !input.dataset.lumeKey) {
           addKeyToggle(input, pref.label);
           keepKeyField(input, pref.property);
@@ -167,6 +168,14 @@
       };
       const observer = new MutationObserver(soon);
       observer.observe(doc, { childList: true, subtree: true });
+      // (a key saved elsewhere, or unlocked)
+      const onKeySaved = (_subject, _topic, property) => {
+        const input = keyInput(doc, property);
+        if (input?.dataset.lumeKey) {
+          fillKeyField(input, property).catch((err) => noteError("settings: API key", err));
+        }
+      };
+      Services.obs.addObserver(onKeySaved, apiKeys().CHANGED);
       // Release when the settings page closes, or this window, whichever is first
       const release = () => {
         cleanups.delete(release);
@@ -176,6 +185,7 @@
           frame = 0;
         }
         observer.disconnect();
+        Services.obs.removeObserver(onKeySaved, apiKeys().CHANGED);
         watched.delete(doc);
       };
       cleanups.add(release);

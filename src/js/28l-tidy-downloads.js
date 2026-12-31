@@ -27,28 +27,34 @@
   }
 
   // A key's field in settings (Lume's, 28u, and Sine's, 28n): shows the saved key, unless
-  // it's being typed
-  async function fillKeyField(input, property) {
+  // it's being typed. Both follow apiKeys().CHANGED too, to fill it again
+  async function fillKeyField(input, property, { typing = false } = {}) {
     const key = await apiKeys().read(property);
-    if (input.ownerDocument.activeElement !== input) {
+    if (typing || input.ownerDocument.activeElement !== input) {
       input.value = key ?? "";
     }
+    input.lumeKeyLocked = key === null;
     input.placeholder = key === null ? "Locked by your primary password" : input.dataset.lumePlaceholder;
   }
 
   function keepKeyField(input, property) {
     input.dataset.lumePlaceholder = input.placeholder;
-    const fill = () => fillKeyField(input, property).catch((err) => noteError("settings: API key", err));
+    const fill = (options) => fillKeyField(input, property, options).catch((err) => noteError("settings: API key", err));
     // (caught on its way in: Sine's own listener would put the key in the setting)
     input.addEventListener(
       "change",
       (event) => {
         event.stopImmediatePropagation();
+        // (a locked key's field is empty as it is: left empty, it's no wish to delete the key)
+        if (input.lumeKeyLocked && !input.value.trim()) {
+          return;
+        }
         apiKeys()
           .save(property, input.value)
           .catch((err) => {
             noteError("settings: save API key", err);
-            fill();
+            // (the primary password's prompt cancelled: what was typed isn't saved, so it goes)
+            fill({ typing: true });
           });
       },
       true
