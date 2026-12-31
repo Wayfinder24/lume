@@ -282,7 +282,7 @@
       const tab = pair[side];
       if (tab && data[side]) {
         const contextId = tabContextId(tab);
-        if ((data[side].userContextId || 0) !== contextId) {
+        if (data[side].userContextId !== contextId) {
           next = next || { ...data };
           next[side] = { ...data[side], userContextId: contextId };
         }
@@ -325,16 +325,23 @@
     return pairOf(data.id)[side] || null;
   }
 
-  function addTabFor(url, userContextId = 0) {
+  function addTabFor(url, userContextId) {
     const options = {
       triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
       inBackground: true,
       skipAnimation: true,
     };
-    const id = Number(userContextId);
-    if (id > 0) {
+    // Named, so Zen's "force container tabs to their space" can't send a half elsewhere
+    const space = window.gZenWorkspaces?.activeWorkspace;
+    if (space) {
+      options.zenWorkspaceId = space;
+    }
+    // A saved 0 is "no container", and is passed as one or Zen gives the tab the
+    // space's. Splits saved before containers were kept have no id: Zen's choice.
+    if (userContextId !== undefined) {
+      const id = Number(userContextId);
       try {
-        if (window.ContextualIdentityService?.getPublicIdentityFromId?.(id)) {
+        if (id === 0 || window.ContextualIdentityService?.getPublicIdentityFromId?.(id)) {
           options.userContextId = id;
         }
       } catch (err) {
