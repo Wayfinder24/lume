@@ -26999,8 +26999,8 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     safely("fixSettingsConditions", fixSettingsConditions);
     keepSettingsOutOfCss().catch((err) => noteError("settings: kept out of CSS", err));
 
-    updateColor();
-    updateTitle();
+    safely("updateColor", updateColor);
+    safely("updateTitle", updateTitle);
   }
 
   if (window.gBrowserInit?.delayedStartupFinished) {
