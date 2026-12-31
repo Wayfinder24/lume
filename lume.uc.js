@@ -25131,11 +25131,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
 
       const match = findWhitelistMatch(hostname, config.whitelist);
       if (match) {
-        const label =
-          match.source === "zen"
-            ? `Excluded by Zen (${match.rule.raw})`
-            : `Whitelisted (${match.rule.raw})`;
-        return reject("whitelisted", label, { whitelistMatch: match });
+        return reject("whitelisted", `Whitelisted (${match.raw})`, { whitelistMatch: match });
       }
 
       if (!ignoreDeclineBackoff && isDeclinedOnCooldown(tab, now)) {
