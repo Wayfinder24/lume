@@ -19347,6 +19347,44 @@
     }
   }
 
+  // ---------- The AI services' API keys (actors/LumeApiKeys.sys.mjs), kept with Firefox's saved
+  // passwords. Run with renaming off too: a key saved before is moved out of its setting
+  const apiKeys = () => ChromeUtils.importESModule("chrome://sine/content/lume/actors/LumeApiKeys.sys.mjs").LumeApiKeys;
+
+  function keepApiKeys() {
+    window.lumeApiKeys = apiKeys();
+    window.lumeApiKeys.start();
+  }
+
+  // A key's field in settings (Lume's, 28u, and Sine's, 28n): shows the saved key, unless
+  // it's being typed
+  async function fillKeyField(input, property) {
+    const key = await apiKeys().read(property);
+    if (input.ownerDocument.activeElement !== input) {
+      input.value = key ?? "";
+    }
+    input.placeholder = key === null ? "Locked by your primary password" : input.dataset.lumePlaceholder;
+  }
+
+  function keepKeyField(input, property) {
+    input.dataset.lumePlaceholder = input.placeholder;
+    const fill = () => fillKeyField(input, property).catch((err) => noteError("settings: API key", err));
+    // (caught on its way in: Sine's own listener would put the key in the setting)
+    input.addEventListener(
+      "change",
+      (event) => {
+        event.stopImmediatePropagation();
+        apiKeys()
+          .save(property, input.value)
+          .catch((err) => {
+            noteError("settings: save API key", err);
+            fill();
+          });
+      },
+      true
+    );
+    fill();
+  }
   // ---------- Lume's glass: the light where it's pressed
   function watchLiquidGlass() {
     // Pressed: a soft light under the pointer, fading once let go
@@ -19622,6 +19660,7 @@
         const input = doc.getElementById(pref.property.replaceAll(".", "-"))?.querySelector("input");
         if (input && !input.dataset.lumeKey) {
           addKeyToggle(input, pref.label);
+          keepKeyField(input, pref.property);
         }
       }
       for (const [id, pref] of known) {
@@ -23314,6 +23353,43 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     }
   }
 
+  // Sine writes every text setting as it stands into the CSS of each new window (a variable
+  // nothing uses), where a } or ; ended the variable and the rest was read as CSS. So a
+  // text setting never holds what could: in a list, such an entry is cut down to its site, or
+  // dropped if it's none; elsewhere the character is written as %7D, as addresses are.
+  const CSS_BREAKING = /[;{}"'\\()]|\/\*/;
+  function cssSafe(entry, value) {
+    if (entry.input === "list") {
+      const items = value.split(/[,\n]+/).map((item) => item.trim());
+      if (!items.some((item) => CSS_BREAKING.test(item))) {
+        return value;
+      }
+      return items
+        .map((item) => (CSS_BREAKING.test(item) ? tabSleeper.siteOf(item) : item))
+        .filter((item) => item && !CSS_BREAKING.test(item))
+        .join(", ");
+    }
+    return value.trim().replace(new RegExp(CSS_BREAKING, "g"), (found) =>
+      [...found].map((char) => (char === "/" ? char : `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`)).join("")
+    );
+  }
+
+  // (wherever it's set from: here, Sine's list, the tab menu, about:config)
+  async function keepSettingsOutOfCss() {
+    const texts = (await loadSettingsList()).filter((entry) => entry.type === "string" && !apiKeys().handles(entry.property));
+    const tidy = () => {
+      for (const entry of texts) {
+        const value = Services.prefs.getStringPref(entry.property, "");
+        const safe = cssSafe(entry, value);
+        if (safe !== value) {
+          Services.prefs.setStringPref(entry.property, safe);
+        }
+      }
+    };
+    tidy();
+    watchPrefs(texts.map((entry) => entry.property), tidy);
+  }
+
   // Short names for the panel, each with its detail in grey under it (Sine's list keeps the
   // full labels). A setting not named here splits its own label: what's in brackets goes
   // grey.
@@ -23656,9 +23732,11 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         control.placeholder = entry.placeholder || "";
         control.spellcheck = false;
         control.setAttribute("autocomplete", "off");
-        control.addEventListener("change", () => writeSetting(list, entry.property, control.value));
         if (control.type === "password") {
           addKeyToggle(control, name);
+          keepKeyField(control, entry.property);
+        } else {
+          control.addEventListener("change", () => writeSetting(list, entry.property, control.value));
         }
       } else {
         row.remove();
@@ -23700,6 +23778,10 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       values = settingValues(list);
       for (const one of rows) {
         const value = values[one.entry.property];
+        if (one.control.dataset.lumeKey) {
+          // (an API key isn't in its setting: see onKeySaved)
+          continue;
+        }
         if (one.entry.type === "checkbox") {
           one.control.setAttribute("aria-checked", String(!!value));
           continue;
@@ -23795,6 +23877,14 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     for (const property of watched) {
       Services.prefs.addObserver(property, onPref);
     }
+    const onKeySaved = (_subject, _topic, property) => {
+      const one = rows.find((row) => row.entry.property === property);
+      if (one) {
+        fillKeyField(one.control, property).catch((err) => noteError("settings page: API key", err));
+        fillModels();
+      }
+    };
+    Services.obs.addObserver(onKeySaved, apiKeys().CHANGED);
 
     // ---------- closing: the ✕, Esc (which first clears a search) or a click outside the card
     const onKey = (event) => {
@@ -23831,6 +23921,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       for (const property of watched) {
         Services.prefs.removeObserver(property, onPref);
       }
+      Services.obs.removeObserver(onKeySaved, apiKeys().CHANGED);
       setTimeout(() => {
         try {
           overlay.hidePopover?.();
@@ -24603,6 +24694,8 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
           rule = rule.slice(2);
         }
       } else {
+        // (only the site counts, so the * of github.com/* is no reason to turn it down)
+        rule = rule.split(/[/?#]/)[0];
         if (rule.startsWith("*.")) {
           isWildcard = true;
           rule = rule.slice(2);
@@ -24611,7 +24704,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
         // Bare IPv6 literals (e.g. ::1, fe80::1) contain multiple colons and need brackets for URL().
         const colonCount = (rule.match(/:/g) || []).length;
         const candidate =
-          !rule.startsWith("[") && colonCount >= 2 ? `[${rule.split(/[/?#]/)[0]}]` : rule;
+          !rule.startsWith("[") && colonCount >= 2 ? `[${rule}]` : rule;
         try {
           rule = new URL("http://" + candidate).hostname.toLowerCase();
         } catch {
@@ -25806,6 +25899,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       statusOf: getTabStatusLabel,
       hostnameOf: hostnameOfTab,
       whitelistMatch: hostname => findWhitelistMatch(hostname),
+      siteOf: entry => normalizeWhitelistRule(entry)?.raw,
       toggleWhitelist,
       debug,
     };
@@ -26793,9 +26887,11 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     safely("neverShowScheme", neverShowScheme);
     safely("dressLibrary", dressLibrary);
     safely("clearLibraryBadgeSoon", clearLibraryBadgeSoon);
+    safely("keepApiKeys", keepApiKeys);
     safely("loadTidyDownloads", loadTidyDownloads);
     safely("watchLiquidGlass", watchLiquidGlass);
     safely("fixSettingsConditions", fixSettingsConditions);
+    keepSettingsOutOfCss().catch((err) => noteError("settings: kept out of CSS", err));
 
     updateColor();
     updateTitle();

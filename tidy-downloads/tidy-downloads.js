@@ -42,6 +42,9 @@
     }
   }
 
+  // (kept with Firefox's saved passwords: actors/LumeApiKeys.sys.mjs)
+  const apiKey = (name) => window.lumeApiKeys.read(PREF + name, { ask: true });
+
   // a key or token never reaches the console, even with logging on
   function redact(text) {
     return String(text)
@@ -86,16 +89,16 @@
     return currentGemini(currentClaude(currentOpenAI(name)));
   };
 
-  function provider() {
+  async function provider() {
     const id = pref("ai_provider", "mistral") || "mistral";
     const model = (name, fallback) => pref(name, fallback) || fallback;
     switch (id) {
       case "openai":
-        return { id, label: "OpenAI", key: pref("openai_api_key"), url: "https://api.openai.com/v1/chat/completions", model: currentOpenAI(model("openai_model", "gpt-6-luna")) };
+        return { id, label: "OpenAI", key: await apiKey("openai_api_key"), url: "https://api.openai.com/v1/chat/completions", model: currentOpenAI(model("openai_model", "gpt-6-luna")) };
       case "anthropic":
-        return { id, label: "Anthropic", key: pref("anthropic_api_key"), url: "https://api.anthropic.com/v1/messages", model: currentClaude(model("anthropic_model", "claude-sonnet-5-6")) };
+        return { id, label: "Anthropic", key: await apiKey("anthropic_api_key"), url: "https://api.anthropic.com/v1/messages", model: currentClaude(model("anthropic_model", "claude-sonnet-5-6")) };
       case "google":
-        return { id, label: "Google Gemini", key: pref("google_api_key"), url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", model: currentGemini(model("google_model", "gemini-3.5-flash-lite")) };
+        return { id, label: "Google Gemini", key: await apiKey("google_api_key"), url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", model: currentGemini(model("google_model", "gemini-3.5-flash-lite")) };
       case "ollama": {
         const host = (pref("ollama_base_url", "http://localhost:11434") || "http://localhost:11434")
           .replace(/\/+$/, "")
@@ -103,18 +106,18 @@
         return { id, label: "Ollama", key: "", local: true, url: `${host}/v1/chat/completions`, model: model("ollama_model", "llama3.2") };
       }
       case "openrouter":
-        return { id, label: "OpenRouter", key: pref("openrouter_api_key"), url: "https://openrouter.ai/api/v1/chat/completions", model: currentRoutedModel(model("openrouter_model", "openai/gpt-6-luna"), true) };
+        return { id, label: "OpenRouter", key: await apiKey("openrouter_api_key"), url: "https://openrouter.ai/api/v1/chat/completions", model: currentRoutedModel(model("openrouter_model", "openai/gpt-6-luna"), true) };
       case "openai_compat": {
         const base = (pref("openai_compat_base_url", "https://openrouter.ai/api/v1") || "https://openrouter.ai/api/v1")
           .replace(/\/+$/, "")
           .replace(/\/chat\/completions$/i, "");
-        return { id, label: "the endpoint", key: pref("openai_compat_api_key"), url: `${base}/chat/completions`, model: currentRoutedModel(model("openai_compat_model", "openai/gpt-6-luna"), /^https?:\/\/openrouter\.ai(\/|$)/i.test(base)) };
+        return { id, label: "the endpoint", key: await apiKey("openai_compat_api_key"), url: `${base}/chat/completions`, model: currentRoutedModel(model("openai_compat_model", "openai/gpt-6-luna"), /^https?:\/\/openrouter\.ai(\/|$)/i.test(base)) };
       }
       default: {
         // (the old "medium" and "large" choices stand for those models)
         const chosen = pref("mistral_model", "mistral-small-latest");
         const mistralModel = { medium: "mistral-medium-latest", large: "mistral-large-latest" }[chosen] || chosen || "mistral-small-latest";
-        return { id: "mistral", label: "Mistral", key: pref("mistral_api_key"), url: "https://api.mistral.ai/v1/chat/completions", model: mistralModel };
+        return { id: "mistral", label: "Mistral", key: await apiKey("mistral_api_key"), url: "https://api.mistral.ai/v1/chat/completions", model: mistralModel };
       }
     }
   }
@@ -166,7 +169,7 @@ Some examples, in the form "original name, tab title, domain -> new name"
   }
 
   async function suggestName(context, signal) {
-    const ai = provider();
+    const ai = await provider();
     if (!ai.local && ai.key.length < 10) {
       throw new Error(`add a ${ai.label} API key in Lume's settings`);
     }

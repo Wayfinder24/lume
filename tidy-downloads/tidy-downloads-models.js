@@ -116,8 +116,9 @@
     return defaultValue;
   }
 
-  function readApiKey(prefName) {
-    return String(getPref(prefName, "") || "").trim();
+  // (kept with Firefox's saved passwords: actors/LumeApiKeys.sys.mjs. None while they're locked)
+  async function readApiKey(prefName) {
+    return (await window.lumeApiKeys.read(prefName)) || "";
   }
 
   function getWindowMediator() {
@@ -141,30 +142,29 @@
     return raw.replace(/\/+$/, "").replace(/\/chat\/completions$/i, "");
   }
 
-  function getProviderAuth(providerKey) {
-    if (providerKey === "ollama") {
-      return { apiKey: "", host: normalizeOllamaHost(getPref(OLLAMA_BASE_URL_PREF, "http://localhost:11434")) };
-    }
-    if (providerKey === "mistral") return { apiKey: readApiKey(MISTRAL_API_KEY_PREF) };
-    if (providerKey === "openai") return { apiKey: readApiKey(OPENAI_API_KEY_PREF) };
-    if (providerKey === "anthropic") return { apiKey: readApiKey(ANTHROPIC_API_KEY_PREF) };
-    if (providerKey === "google") return { apiKey: readApiKey(GOOGLE_API_KEY_PREF) };
-    if (providerKey === "openrouter") return { apiKey: readApiKey(OPENROUTER_API_KEY_PREF) };
-    return {
-      apiKey: readApiKey(OPENAI_COMPAT_API_KEY_PREF),
-      host: normalizeCompatBase(getPref(OPENAI_COMPAT_BASE_URL_PREF, "https://openrouter.ai/api/v1"))
-    };
+  const PROVIDER_KEY_PREFS = {
+    mistral: MISTRAL_API_KEY_PREF,
+    openai: OPENAI_API_KEY_PREF,
+    anthropic: ANTHROPIC_API_KEY_PREF,
+    google: GOOGLE_API_KEY_PREF,
+    openrouter: OPENROUTER_API_KEY_PREF,
+    openai_compat: OPENAI_COMPAT_API_KEY_PREF
+  };
+
+  function getProviderHost(providerKey) {
+    return providerKey === "ollama"
+      ? normalizeOllamaHost(getPref(OLLAMA_BASE_URL_PREF, "http://localhost:11434"))
+      : normalizeCompatBase(getPref(OPENAI_COMPAT_BASE_URL_PREF, "https://openrouter.ai/api/v1"));
   }
 
   function getModelsListUrl(providerKey) {
-    const auth = getProviderAuth(providerKey);
-    if (providerKey === "ollama") return `${auth.host}/api/tags`;
+    if (providerKey === "ollama") return `${getProviderHost(providerKey)}/api/tags`;
     if (providerKey === "mistral") return "https://api.mistral.ai/v1/models";
     if (providerKey === "openai") return "https://api.openai.com/v1/models";
     if (providerKey === "anthropic") return "https://api.anthropic.com/v1/models";
     if (providerKey === "google") return "https://generativelanguage.googleapis.com/v1beta/openai/models";
     if (providerKey === "openrouter") return "https://openrouter.ai/api/v1/models";
-    const base = String(auth.host || "").replace(/\/+$/, "");
+    const base = getProviderHost(providerKey).replace(/\/+$/, "");
     if (base.endsWith("/chat/completions")) {
       return base.slice(0, -"/chat/completions".length) + "/models";
     }
@@ -265,18 +265,18 @@
   }
 
   async function fetchProviderModels(providerKey) {
-    const auth = getProviderAuth(providerKey);
-    if (providerKey !== "ollama" && !auth.apiKey) {
+    const apiKey = providerKey === "ollama" ? "" : await readApiKey(PROVIDER_KEY_PREFS[providerKey]);
+    if (providerKey !== "ollama" && !apiKey) {
       return [];
     }
 
     const timeoutMs = FETCH_TIMEOUT_MS;
     const headers = { Accept: "application/json" };
     if (providerKey === "anthropic") {
-      headers["x-api-key"] = auth.apiKey;
+      headers["x-api-key"] = apiKey;
       headers["anthropic-version"] = ANTHROPIC_VERSION;
-    } else if (providerKey !== "ollama" && auth.apiKey) {
-      headers.Authorization = `Bearer ${auth.apiKey}`;
+    } else if (providerKey !== "ollama" && apiKey) {
+      headers.Authorization = `Bearer ${apiKey}`;
     }
 
     if (providerKey === "ollama") {
@@ -297,20 +297,20 @@
       logWarn("Gemini OpenAI-compatible model list failed, trying native API:", e.message);
     }
 
-    const rows = await fetchGeminiNativeModelRows(auth.apiKey, timeoutMs);
+    const rows = await fetchGeminiNativeModelRows(apiKey, timeoutMs);
     return normalizeModelRows(rows);
   }
 
-  function isProviderConfigured(providerKey) {
+  async function isProviderConfigured(providerKey) {
     // Ollama needs no key, so only probe localhost when it is the provider actually in use.
     if (providerKey === "ollama") {
       return String(getPref(AI_PROVIDER_PREF, "mistral")).trim() === "ollama";
     }
-    return !!getProviderAuth(providerKey).apiKey;
+    return !!(await readApiKey(PROVIDER_KEY_PREFS[providerKey]));
   }
 
   async function getProviderModels(providerKey) {
-    if (!isProviderConfigured(providerKey)) return [];
+    if (!(await isProviderConfigured(providerKey))) return [];
 
     const cached = providerModelCache.get(providerKey);
     if (cached) {
@@ -669,7 +669,6 @@
           return;
         }
         if (
-          name.endsWith("_api_key") ||
           name.endsWith("_base_url") ||
           name === OPENAI_COMPAT_BASE_URL_PREF ||
           name === OLLAMA_BASE_URL_PREF
@@ -687,6 +686,14 @@
     } catch (e) {
       logWarn("Could not observe model-list prefs:", e.message);
     }
+
+    const keyObserver = (_subject, _topic, name) => {
+      refreshAndPopulateAllModelDropdowns([providerKeyFromPrefName(name)]).catch((e) => {
+        logWarn("Failed to refresh model lists after key change:", e.message);
+      });
+    };
+    Services.obs.addObserver(keyObserver, window.lumeApiKeys.CHANGED);
+    cleanups.add(() => Services.obs.removeObserver(keyObserver, window.lumeApiKeys.CHANGED));
 
     if (window.gBrowser && typeof window.gBrowser.addTabsProgressListener === "function") {
       const listeningBrowsers = new WeakSet();

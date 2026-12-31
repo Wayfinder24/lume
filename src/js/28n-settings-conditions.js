@@ -139,6 +139,7 @@
         const input = doc.getElementById(pref.property.replaceAll(".", "-"))?.querySelector("input");
         if (input && !input.dataset.lumeKey) {
           addKeyToggle(input, pref.label);
+          keepKeyField(input, pref.property);
         }
       }
       for (const [id, pref] of known) {
