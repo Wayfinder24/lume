@@ -376,8 +376,9 @@
       const group = make("div", "lume-set-group", el);
       const link = make("button", "lume-set-nav-item", nav, label);
       link.type = "button";
-      link.addEventListener("click", () => el.scrollIntoView({ behavior: "smooth", block: "start" }));
-      section = { el, group, link, rows: [], heads: [] };
+      const part = { el, group, link, rows: [], heads: [] };
+      link.addEventListener("click", () => goTo(part));
+      section = part;
       sections.push(section);
       heading = null;
     };
@@ -524,6 +525,44 @@
     }
     make("div", "lume-set-none", listEl, "No settings match");
 
+    // ---------- the section in view, lit in the side list: the last one to have come up past
+    // a line 30% down the list. The last sections can't be scrolled that far, so over the last
+    // stretch the line moves down to the foot. The one clicked is lit on the way to it, and
+    // for as long as the list stays there, though another may be nearer the line.
+    let picked = null;
+    let going = false;
+    const topOf = (part) => part.el.offsetTop - listEl.offsetTop;
+    const scrollEnd = () => listEl.scrollHeight - listEl.clientHeight;
+    const isAt = (part) => Math.abs(Math.min(topOf(part), scrollEnd()) - listEl.scrollTop) < 2;
+    const light = () => {
+      const shown = sections.filter((part) => !part.el.hidden);
+      let cur = picked;
+      if (!shown.includes(picked) || (!going && !isAt(picked))) {
+        const height = listEl.clientHeight;
+        const left = scrollEnd() - listEl.scrollTop;
+        const stretch = Math.min(scrollEnd(), height * 0.7);
+        const along = stretch ? Math.max(0, 1 - left / stretch) : 0;
+        const line = listEl.scrollTop + height * (0.3 + 0.7 * along);
+        picked = null;
+        cur = shown.findLast((part) => topOf(part) <= line);
+      }
+      for (const part of sections) {
+        part.link.classList.toggle("cur", part === cur);
+      }
+    };
+    const goTo = (part) => {
+      picked = part;
+      // (already there, nothing scrolls and no "scrollend" comes)
+      going = !isAt(part);
+      light();
+      part.el.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    listEl.addEventListener("scroll", light);
+    listEl.addEventListener("scrollend", () => {
+      going = false;
+      light();
+    });
+
     // ---------- what shows: each row's value, its conditions, then the search
     const show = () => {
       const query = search.value.trim().toLowerCase();
@@ -544,6 +583,7 @@
         any ||= visible;
       }
       listEl.classList.toggle("empty", !any);
+      light();
     };
     const fill = () => {
       values = settingValues(list);
@@ -600,23 +640,6 @@
       show();
       listEl.scrollTop = 0;
     });
-
-    // the section in view lit in the side list
-    const lit = new IntersectionObserver(
-      (seen) => {
-        for (const item of seen) {
-          if (item.isIntersecting) {
-            for (const part of sections) {
-              part.link.classList.toggle("cur", part.el === item.target);
-            }
-          }
-        }
-      },
-      { root: listEl, rootMargin: "0px 0px -70% 0px" }
-    );
-    for (const part of sections) {
-      lit.observe(part.el);
-    }
 
     // a "New" row once on screen counts as seen, from the next opening
     const seenNow = new Set();
@@ -683,7 +706,6 @@
       window.removeEventListener("keydown", onKey, true);
       // (left on, it kept every panel ever opened in memory till the window closed)
       window.removeEventListener("unload", close);
-      lit.disconnect();
       spotted.disconnect();
       if (seenNow.size) {
         // (kept to the stamped settings, so the list never outgrows them)
@@ -714,6 +736,7 @@
     } catch (err) {
       noteError("settings page: top layer", err);
     }
+    light();
     requestAnimationFrame(() => {
       overlay.setAttribute("shown", "");
       search.focus();
