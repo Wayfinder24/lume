@@ -1,14 +1,13 @@
 # README images: shot list
 
-Every image made for the README, what it should show, and its size. Deliver
-each file with the exact name given.
+Every image the README uses, what it should show, and its size. Deliver each
+file with the exact name given.
 
-**Where the files live:** the images the README shows are in `docs/images/`, in
-the repo itself, and the README points to them by relative path
-(`docs/images/hero.webp`). `docs/` is left out of the zip Sine installs, so they
-don't add to the mod. The older set, from before 3.1.0, is still on the
-`readme-images` branch. The README doesn't use it, but `theme.json` takes the
-mod's picture from there (that branch's own `hero.webp`).
+**Where the files live:** on the `readme-images` branch, at its root, not on
+`main`. The README points to each one by its raw URL there:
+`https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/hero.webp`.
+A new version pushed to that branch shows up in the README within minutes,
+without a change on `main`. `theme.json` uses the same `hero.webp` as the mod's picture.
 
 ## For every image
 
@@ -27,19 +26,20 @@ mod's picture from there (that branch's own `hero.webp`).
 - Leave a little breathing room around crops; no drop shadows or device
   frames unless they're used on every image.
 
-## In the README (`docs/images/`)
+## In the README
 
 Shot for 3.1.0 in Zen Twilight 1.29t. These were taken on **Linux**, not macOS;
 the rest of the rules above hold. All five have the same space, essentials
-(YouTube, Reddit, Twitch, and Figma and Spotify as a split) and tabs.
+(YouTube, Reddit, Twitch, and Figma and Spotify as a split) and tabs. Where
+the open site shows, it's discord.com.
 
 | File | Size | Shown at | What it shows |
 | --- | --- | --- | --- |
-| `hero.webp` | 1600×1000 | 800 | The whole window: the toolbar coloured by the site, essentials, container colours and two sleeping tabs. First thing anyone sees |
+| `hero.webp` | 1600×1000 | 800 | The whole window on discord.com: the toolbar coloured by the site, essentials, container colours and two sleeping tabs. First thing anyone sees |
 | `container-rim.webp` | 580×2370 | 290 | The same essentials and tabs five times, stacked: Zen Default, then the four Container Rim styles. Five Zen windows in one capture; the space's name says which style each has |
 | `container-rim-split.webp` | 1160×400 | 580 | A split essential tile among ordinary essentials, its halves in Work and Personal. Captured at 4×, so the tile shows at twice its real size |
-| `container-rim-sleep.webp` | 580×700 | 290 | Two tabs in Work side by side, one loaded and one asleep with its colour fainter |
-| `tab-sleeper.webp` | 1540×1240 | 770 | The **Tab Sleeper** right-click menu on a protected tab with its amber dot, with sleeping tabs in the sidebar |
+| `container-rim-sleep.webp` | 580×700 | 290 | Two tabs in Work side by side, one loaded and one asleep with its colour fainter. discord.com is the open tab |
+| `tab-sleeper.webp` | 1540×1240 | 770 | The **Tab Sleeper** right-click menu on a protected tab with its amber dot, with sleeping tabs in the sidebar and discord.com open |
 
 ## Not in the README yet
 
@@ -53,7 +53,9 @@ the rest of the rules above hold. All five have the same space, essentials
 | `pip-tuck.gif` | 1200×700 | Picture-in-picture thrown at the screen edge, tucking into the frosted strip, then pulled back out |
 | `folder-naming.gif` | 600×400 | Three shopping tabs made into a folder; the name **Clothing** and its icon filling in |
 
-## On the `readme-images` branch (replace if you redo the set)
+## Also on the branch, from before 3.1.0 (replace if you redo the set)
+
+The README doesn't show these now.
 
 | File | Size (approx.) | What it shows |
 | --- | --- | --- |
@@ -73,11 +75,12 @@ the rest of the rules above hold. All five have the same space, essentials
 | `multiview-tile.webp` | 720×500 | A Multiview tile's hover buttons |
 | `pdf-view.webp` | 1600×1000 | A PDF in Lume's viewer |
 
-These are still GitHub uploads, and would become files too if redone: the split-view drag and split view, the sidebar, the coloured space
+These are still GitHub uploads, and would move to the branch as files if
+redone: the split-view drag and split view, the sidebar, the coloured space
 and the music card. Suggested names: `split-drag.gif`, `split-view.webp`,
 `sidebar.webp`, `space-colour.webp`, `music-card.webp`.
 
 ## Handing them over
 
-Put the files in `docs/images/` and add each one to the README by relative path,
-with an `alt` text and the width it's shown at.
+Push the files to the `readme-images` branch, and add each new one to the README
+by its raw URL, with an `alt` text and the width it's shown at.
