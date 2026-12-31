@@ -178,8 +178,11 @@
     return String(url).replace(/([?&]key=)[^&#]*/gi, "$1[hidden]");
   }
 
-  function redactErrorText(text) {
-    return redactUrlKey(text)
+  // (the key that was sent goes first, however the service words it, and before the text
+  // is cut short, which could leave part of it)
+  function redactErrorText(text, headers = {}) {
+    const key = headers["x-api-key"] || headers["x-goog-api-key"] || headers.Authorization?.replace(/^Bearer /, "");
+    return redactUrlKey(key ? text.replaceAll(key, "[hidden]") : text)
       .replace(/Bearer\s+[\w.-]+/gi, "Bearer [hidden]")
       .replace(/((?:api[_-]?)?key|token|secret)(["']?\s*[:=]\s*["']?)[\w.-]+/gi, "$1$2[hidden]");
   }
@@ -199,7 +202,7 @@
         }
         reject(
           new Error(
-            `API error: ${xhr.status} ${xhr.statusText}${xhr.responseText ? " — " + redactErrorText(String(xhr.responseText).slice(0, 200)) : ""}`
+            `API error: ${xhr.status} ${xhr.statusText}${xhr.responseText ? " — " + redactErrorText(String(xhr.responseText), options.headers).slice(0, 200) : ""}`
           )
         );
       };

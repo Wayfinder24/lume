@@ -153,8 +153,9 @@ Some examples, in the form "original name, tab title, domain -> new name"
 - 'Screenshot 2023-09-26 at 11.12.18 PM', 'DM with Nate - Twitter', 'twitter.com' -> 'Sept 26 Screenshot from Nate.png'
 - 'image0.png', 'Nate - Slack', 'files.slack.com' -> 'Slack Image from Nate.png'`;
 
-  // A short reason, never the key, for a failed request
-  function failureReason(status, body) {
+  // A short reason, never the key, for a failed request (some services put the key they
+  // refused in their answer, in words redact doesn't know: "API key provided: sk-…")
+  function failureReason(status, body, key) {
     let message = "";
     try {
       const error = JSON.parse(body)?.error || {};
@@ -164,6 +165,9 @@ Some examples, in the form "original name, tab title, domain -> new name"
     }
     if (status === 429) {
       return "the AI service is busy; try again shortly";
+    }
+    if (key) {
+      message = message.replaceAll(key, "[hidden]");
     }
     return message ? redact(message).slice(0, 160) : `the AI service answered ${status}`;
   }
@@ -197,7 +201,7 @@ Instructions:
       response = await ask(null);
     }
     if (!response.ok) {
-      throw new Error(failureReason(response.status, await response.text()));
+      throw new Error(failureReason(response.status, await response.text(), ai.key));
     }
     const data = await response.json();
     const choice = data.choices?.[0];
