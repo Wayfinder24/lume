@@ -98,5 +98,6 @@
 :root:not(#lume-none) .tabbrowser-tab[zen-essential][lume-glass-press] > .tab-stack > .tab-background,
 :root:not(#lume-none) zen-library [lume-glass-press]:is(.zen-library-filter-button, .zen-library-filter-done, .zen-library-filter-chip, .lume-library-rail):not(.lume-library-clear),
 :root:not(#lume-none) zen-library .zen-library-tab[lume-glass-press]::before {
-  background-image: radial-gradient(circle 60px at var(--lume-press-x, 50%) var(--lume-press-y, 50%), var(--lume-press-light, transparent), 30%, var(--lume-press-wash, transparent)) !important;
+  /* (over a container essential's colour, 34) */
+  background-image: radial-gradient(circle 60px at var(--lume-press-x, 50%) var(--lume-press-y, 50%), var(--lume-press-light, transparent), 30%, var(--lume-press-wash, transparent)), var(--lume-container-image, none) !important;
 }

@@ -10611,7 +10611,8 @@ zen-workspace-creation {
 :root:not(#lume-none) .tabbrowser-tab[zen-essential][lume-glass-press] > .tab-stack > .tab-background,
 :root:not(#lume-none) zen-library [lume-glass-press]:is(.zen-library-filter-button, .zen-library-filter-done, .zen-library-filter-chip, .lume-library-rail):not(.lume-library-clear),
 :root:not(#lume-none) zen-library .zen-library-tab[lume-glass-press]::before {
-  background-image: radial-gradient(circle 60px at var(--lume-press-x, 50%) var(--lume-press-y, 50%), var(--lume-press-light, transparent), 30%, var(--lume-press-wash, transparent)) !important;
+  /* (over a container essential's colour, 34) */
+  background-image: radial-gradient(circle 60px at var(--lume-press-x, 50%) var(--lume-press-y, 50%), var(--lume-press-light, transparent), 30%, var(--lume-press-wash, transparent)), var(--lume-container-image, none) !important;
 }
 /* Lume's glass is an option (lume.glass), off unless it's turned on. Off,
    everything it touches looks as it did before it came in (2.93): no glass
@@ -11677,4 +11678,148 @@ zen-workspace-creation {
 
 :root[lume-light][data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):not([zen-pinned-changed="true"]:not([zen-essential]):has(.tab-reset-pin-button:hover)):hover .tab-icon-image {
   opacity: 0.72 !important;
+}
+
+/* Container colours (lume.containers.highlight): a tab in a container is marked in its
+ * container's colour. Firefox puts usercontextid and identity-color-* on the tab, and the
+ * class sets --identity-icon-color.
+ *
+ * Drawn only with what Lume leaves free, so it lies over every look a tab has (resting,
+ * hovered, selected, essential) without replacing any: the wash is the tab background's
+ * background-image (its colour stays Lume's), the mark is Firefox's own .tab-context-line
+ * restyled, and the outline is an outline.
+ *
+ * --lume-container-strength scales all of it: less on a sleeping tab, 0 to leave a tab out. */
+@media -moz-pref("lume.containers.highlight") {
+  :root:not(#lume-none) .tabbrowser-tab[usercontextid]:not([zen-glance-tab], [lume-split-tile]) {
+    --lume-container-color: var(--identity-icon-color, var(--identity-tab-color));
+    --lume-container-wash: 24%;
+    --lume-container-strength: 1;
+
+    &:hover {
+      --lume-container-wash: 32%;
+    }
+
+    &:is([visuallyselected], [multiselected]) {
+      --lume-container-wash: 38%;
+    }
+
+    & > .tab-stack > .tab-background {
+      position: relative;
+    }
+
+    /* the mark: a short bar at the tab's leading edge, in place of Zen's line */
+    & > .tab-stack > .tab-background > .tab-context-line {
+      display: block !important;
+      position: absolute !important;
+      inset: 0 auto 0 3px !important;
+      width: 3px !important;
+      height: 14px !important;
+      margin: auto 0 !important;
+      border: 0 !important;
+      border-radius: 2px !important;
+      background: var(--lume-container-color) !important;
+      opacity: var(--lume-container-strength) !important;
+      z-index: 1;
+      pointer-events: none;
+    }
+  }
+
+  /* Sleeping tabs (the Tab sleeper's dimming, 33) keep their colour, fainter, as their
+     icons and names do, so which container they're in can still be told */
+  :root:not(#lume-none)[data-lume-sleeper-dim] .tabbrowser-tab[usercontextid]:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected], [zen-glance-tab], [lume-split-tile]) {
+    --lume-container-strength: 0.35;
+
+    &:hover {
+      --lume-container-strength: 0.65;
+    }
+  }
+
+  /* The wash, from the leading edge (up from the foot of an essential). The default style.
+     Kept in --lume-container-image too, so the glass press light can lie over it (27): the
+     rules here stand aside while an essential's pressed. */
+  @media not (-moz-pref("lume.containers.style", "bar") or -moz-pref("lume.containers.style", "outline")) {
+    :root:not(#lume-none) .tabbrowser-tab[usercontextid]:not([zen-glance-tab], [lume-split-tile]) > .tab-stack > .tab-background {
+      --lume-container-image: linear-gradient(to right,
+        color-mix(in srgb, var(--lume-container-color) calc(var(--lume-container-wash) * var(--lume-container-strength)), transparent),
+        color-mix(in srgb, var(--lume-container-color) calc(var(--lume-container-wash) * var(--lume-container-strength) * 0.3), transparent));
+    }
+
+    :root:not(#lume-none) .tabbrowser-tab[zen-essential][usercontextid]:not([zen-glance-tab], [lume-split-tile]) > .tab-stack > .tab-background {
+      --lume-container-image: linear-gradient(to top,
+        color-mix(in srgb, var(--lume-container-color) calc(var(--lume-container-wash) * var(--lume-container-strength) * 1.3), transparent),
+        color-mix(in srgb, var(--lume-container-color) calc(var(--lume-container-wash) * var(--lume-container-strength) * 0.3), transparent));
+    }
+
+    :root:not(#lume-none) .tabbrowser-tab[usercontextid]:not([zen-glance-tab], [lume-split-tile], [lume-glass-press]) > .tab-stack > .tab-background {
+      background-image: var(--lume-container-image) !important;
+    }
+
+    /* the open essential's frosted tile covers its background: the wash again on top */
+    @media -moz-pref("zen.theme.essentials-favicon-bg") {
+      :root:not(#lume-none) .tabbrowser-tab[zen-essential][usercontextid][visuallyselected]:not([zen-glance-tab], [lume-split-tile]) > .tab-stack > .tab-background::before {
+        background-image: linear-gradient(to top,
+          color-mix(in srgb, var(--lume-container-color) calc(var(--lume-container-wash) * var(--lume-container-strength) * 1.3), transparent),
+          transparent 75%) !important;
+      }
+    }
+
+    /* Zen's split essential: its panes' backgrounds are cleared by 32, which this has to beat */
+    :root:not(#lume-none):not(#lume-none-2) tab-group[split-view-group][zen-essential] .tabbrowser-tab[usercontextid] > .tab-stack > .tab-background {
+      background-image: linear-gradient(to top,
+        color-mix(in srgb, var(--lume-container-color) calc(var(--lume-container-wash) * var(--lume-container-strength)), transparent),
+        transparent) !important;
+    }
+  }
+
+  @media -moz-pref("lume.containers.style", "outline") {
+    :root:not(#lume-none):not(#lume-none-2) .tabbrowser-tab[usercontextid]:not([zen-glance-tab], [lume-split-tile]) > .tab-stack > .tab-background {
+      outline: 1.5px solid color-mix(in srgb, var(--lume-container-color) calc(85% * var(--lume-container-strength)), transparent) !important;
+      outline-offset: -1.5px !important;
+
+      & > .tab-context-line {
+        display: none !important;
+      }
+    }
+  }
+
+  /* One of Lume's split essential tiles is two sites: each half takes its own tab's
+     container while the split is open (24b-split-essentials.js marks them) */
+  .lume-split-half[lume-container] {
+    --lume-container-color: var(--identity-icon-color, var(--identity-tab-color));
+    background-image: linear-gradient(var(--lume-container-color), var(--lume-container-color)),
+      linear-gradient(to top, color-mix(in srgb, var(--lume-container-color) 34%, transparent), transparent);
+    background-position: center bottom 3px, center;
+    background-size: 10px 3px, 100% 100%;
+    background-repeat: no-repeat;
+  }
+
+  @media -moz-pref("lume.containers.style", "bar") {
+    .lume-split-half[lume-container] {
+      background-image: linear-gradient(var(--lume-container-color), var(--lume-container-color));
+      background-position: center bottom 3px;
+      background-size: 10px 3px;
+    }
+  }
+
+  @media -moz-pref("lume.containers.style", "outline") {
+    .lume-split-half[lume-container] {
+      background-image: none;
+      outline: 1.5px solid color-mix(in srgb, var(--lume-container-color) 85%, transparent);
+      outline-offset: -1.5px;
+    }
+  }
+
+  /* (optional) without the tabs in the container their space opens new tabs in. Not the
+     essentials: Zen marks every one of them as in its space's container */
+  @media -moz-pref("lume.containers.skip-space-default") {
+    :root:not(#lume-none):not(#lume-none-2):not(#lume-none-3) .tabbrowser-tab[zenDefaultUserContextId]:not([zen-essential]) {
+      --lume-container-strength: 0;
+    }
+
+    .lume-split-half[lume-container="space-default"] {
+      background-image: none !important;
+      outline: none !important;
+    }
+  }
 }

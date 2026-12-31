@@ -114,6 +114,7 @@
     set("lume.toolbar.menu-button", true);
     set("lume.essentials.fill-row", false);
     set("lume.essentials.split", true);
+    set("lume.containers.highlight", true);
     set("lume.pip.dia-style", true);
     set("lume.pip.tuck", true);
     set("lume.multiview", true);

@@ -6928,6 +6928,7 @@
     set("lume.toolbar.menu-button", true);
     set("lume.essentials.fill-row", false);
     set("lume.essentials.split", true);
+    set("lume.containers.highlight", true);
     set("lume.pip.dia-style", true);
     set("lume.pip.tuck", true);
     set("lume.multiview", true);
@@ -10716,6 +10717,27 @@
     setStyle(essential, "--lume-split-glow", icon ? cssUrl(icon) : null);
   }
 
+  // Container colours (34-container-colours.css): each half takes the container of its
+  // own tab, while the split is open. The tile's own tab never loads, so it has none
+  // that means anything.
+  function paintSplitContainers(essential) {
+    const data = splitDataOf(essential);
+    const pair = data ? pairOf(data.id) : {};
+    for (const half of essential.querySelectorAll(":scope > .tab-stack > .tab-content > .lume-split-half")) {
+      const tab = pair[half.getAttribute("side")];
+      const color = [...(tab?.classList || [])].find((name) => name.startsWith("identity-color-"));
+      for (const old of [...half.classList]) {
+        if (old.startsWith("identity-color-") && old !== color) {
+          half.classList.remove(old);
+        }
+      }
+      if (color) {
+        half.classList.add(color);
+      }
+      setAttr(half, "lume-container", color ? (tab.hasAttribute("zenDefaultUserContextId") ? "space-default" : "true") : null);
+    }
+  }
+
   // Selected look while its split is showing
   function syncSplitSelection() {
     const selected = gBrowser.selectedTab;
@@ -10730,6 +10752,7 @@
         essential.removeAttribute("lume-split-focus");
       }
       paintSplitGlow(essential);
+      paintSplitContainers(essential);
       if (on !== essential.hasAttribute("visuallyselected")) {
         essential._visuallySelected = on;
       }
@@ -23140,6 +23163,9 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     "lume.essentials.two-per-row": ["Two essentials per row", "For a narrower sidebar."],
     "lume.essentials.fill-row": ["Stretch the last essential", "It fills the rest of its row."],
     "lume.essentials.split": ["Lume's split essentials", "A split added to the essentials gets Lume's tile. Off: Zen's own split essential."],
+    "lume.containers.highlight": ["Container colours", "Tabs and essentials in a container are marked in its colour. Sleeping ones keep it, fainter."],
+    "lume.containers.style": ["Container colour style", ""],
+    "lume.containers.skip-space-default": ["Leave out a space's own container", "No colour on tabs in the container their space opens new tabs in. Essentials keep theirs."],
     "lume.sidebar.text-size": ["Sidebar text size", ""],
     "lume.sidebar.space-label": ["Space name and icon", "Where the open space's name and icon show. Hidden, or the icon only, the spaces at the foot of the sidebar keep their icons."],
     "lume.spaces.collapse-icons": ["Space switcher as dots", "The spaces at the foot of the sidebar show as dots, with the open space's icon. Each icon shows as you point at it."],
