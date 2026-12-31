@@ -10,6 +10,9 @@
   --lume-set-field: rgba(0, 0, 0, 0.16);
   --lume-set-blue: rgb(10, 132, 255);
   --lume-set-warn: rgb(255, 179, 64);
+  /* the side list as wide as its longest name ("Rename downloads with AI") and the dot after
+     a new one, at any text size: 13em, and 48px of dot and padding */
+  --lume-set-side: calc(13em + 48px);
   color: var(--lume-set-ink);
   font-size: var(--lume-text-size);
   font-weight: var(--lume-tab-weight);
@@ -81,8 +84,9 @@
     border-bottom: 1px solid var(--lume-separator);
   }
 
+  /* (as wide as the side list under it, less the head's own padding) */
   & .lume-set-title {
-    width: 158px;
+    width: calc(var(--lume-set-side) - 18px);
     flex: none;
     font-weight: 600;
   }
@@ -166,7 +170,7 @@
   }
 
   & .lume-set-nav {
-    width: 176px;
+    width: var(--lume-set-side);
     flex: none;
     padding: 8px 6px;
     display: flex;

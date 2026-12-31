@@ -10984,6 +10984,9 @@ zen-workspace-creation {
   --lume-set-field: rgba(0, 0, 0, 0.16);
   --lume-set-blue: rgb(10, 132, 255);
   --lume-set-warn: rgb(255, 179, 64);
+  /* the side list as wide as its longest name ("Rename downloads with AI") and the dot after
+     a new one, at any text size: 13em, and 48px of dot and padding */
+  --lume-set-side: calc(13em + 48px);
   color: var(--lume-set-ink);
   font-size: var(--lume-text-size);
   font-weight: var(--lume-tab-weight);
@@ -11055,8 +11058,9 @@ zen-workspace-creation {
     border-bottom: 1px solid var(--lume-separator);
   }
 
+  /* (as wide as the side list under it, less the head's own padding) */
   & .lume-set-title {
-    width: 158px;
+    width: calc(var(--lume-set-side) - 18px);
     flex: none;
     font-weight: 600;
   }
@@ -11140,7 +11144,7 @@ zen-workspace-creation {
   }
 
   & .lume-set-nav {
-    width: 176px;
+    width: var(--lume-set-side);
     flex: none;
     padding: 8px 6px;
     display: flex;
@@ -11634,8 +11638,8 @@ zen-workspace-creation {
 }
 
 /* Unloaded background tabs appear colorless and semi-transparent, lifting slightly on hover for legibility.
- * Opacity and grayscale target icon/label children rather than .tab-content so the amber protection badge keeps
- * its full color and opacity. !important overrides Firefox/Zen author fadeOutExplicitlyUnloadedTabs rules because
+ * Opacity and grayscale target the icon, the sound mark (Lume's bars or Zen's speaker) and the label rather than
+ * .tab-content so the amber protection badge keeps its full color and opacity. !important overrides Firefox/Zen author fadeOutExplicitlyUnloadedTabs rules because
  * Sine loads mod stylesheets as user sheets.
  * With window sync, data-lume-sleeper-page says whether any window holds the page, which [pending]/[discarded] alone cannot. */
 :root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) .tab-content {
@@ -11645,6 +11649,8 @@ zen-workspace-creation {
 :root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) :is(
   .tab-icon-pending,
   .tab-icon-overlay,
+  .lume-tab-sound,
+  .tab-audio-button,
   .tab-label-container
 ) {
   opacity: 0.3 !important;
@@ -11652,7 +11658,9 @@ zen-workspace-creation {
 
 :root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) :is(
   .tab-icon-pending,
-  .tab-icon-overlay
+  .tab-icon-overlay,
+  .lume-tab-sound,
+  .tab-audio-button
 ) {
   filter: grayscale(100%) !important;
 }
@@ -11665,6 +11673,8 @@ zen-workspace-creation {
 :root[data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):hover :is(
   .tab-icon-pending,
   .tab-icon-overlay,
+  .lume-tab-sound,
+  .tab-audio-button,
   .tab-label-container
 ) {
   opacity: 0.55 !important;
@@ -11682,6 +11692,8 @@ zen-workspace-creation {
 :root[lume-light][data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]) :is(
   .tab-icon-pending,
   .tab-icon-overlay,
+  .lume-tab-sound,
+  .tab-audio-button,
   .tab-label-container
 ) {
   opacity: 0.48 !important;
@@ -11694,6 +11706,8 @@ zen-workspace-creation {
 :root[lume-light][data-lume-sleeper-dim] .tabbrowser-tab:is(:is([pending], [discarded]):not([data-lume-sleeper-page="loaded"]), [data-lume-sleeper-page="unloaded"]):not([selected]):not([zen-empty-tab]):not([zen-glance-tab]):not([lume-split-tile]):hover :is(
   .tab-icon-pending,
   .tab-icon-overlay,
+  .lume-tab-sound,
+  .tab-audio-button,
   .tab-label-container
 ) {
   opacity: 0.72 !important;
@@ -11747,6 +11761,12 @@ zen-workspace-creation {
       z-index: 1;
       pointer-events: none;
     }
+  }
+
+  /* A split's tabs keep less room before the icon (4px, not 8px), and the bar ran under it:
+     at their very edge it clears the icon nearly as far as on other tabs */
+  :root:not(#lume-none) tab-group[split-view-group]:not([zen-essential]) .tabbrowser-tab[usercontextid] > .tab-stack > .tab-background > .tab-context-line {
+    inset-inline-start: 0 !important;
   }
 
   /* Essentials carry a bottom-up wash and split essentials mark the foot: keep the

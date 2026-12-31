@@ -45,6 +45,12 @@
     }
   }
 
+  /* A split's tabs keep less room before the icon (4px, not 8px), and the bar ran under it:
+     at their very edge it clears the icon nearly as far as on other tabs */
+  :root:not(#lume-none) tab-group[split-view-group]:not([zen-essential]) .tabbrowser-tab[usercontextid] > .tab-stack > .tab-background > .tab-context-line {
+    inset-inline-start: 0 !important;
+  }
+
   /* Essentials carry a bottom-up wash and split essentials mark the foot: keep the
      edge bar centred along the bottom edge (before the outline rules below so they still hide it) */
   :root:not(#lume-none) .tabbrowser-tab[zen-essential][usercontextid]:not([usercontextid="0"], [zen-glance-tab], [lume-split-tile]) > .tab-stack > .tab-background > .tab-context-line {

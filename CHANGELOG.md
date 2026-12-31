@@ -4,6 +4,69 @@ Every release of Lume, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.1] — 2026-12-31
+
+### Added
+
+- Searching Lume Settings for "asleep", "sleeping" or "PiP" finds the settings
+  that say "sleep" or "picture-in-picture".
+- With several tabs selected, the tab sleeper's Protect and Whitelist act on all
+  of them, and say how many.
+- Entries in "Never sleep these sites" that aren't sites are named under the
+  field. Sites written as `github.com/*` count now.
+
+### Changed
+
+- API keys for AI renaming are kept with Firefox's saved passwords instead of in
+  the settings. Saved ones are moved at the next start; with a primary password
+  set, once it's typed. They sync if you sync passwords.
+- The open essential's drifting colour uses less of the processor: it moves 8
+  times a second, and rests behind another window or after 30 seconds without
+  input.
+- Lume's repeating checks stop while a window is hidden.
+- A tab dropped on the middle of a closed folder's name goes into the folder.
+- The category you click in Lume Settings is lit at once, and the names down the
+  side have the room they need.
+
+### Fixed
+
+- Split essentials are found from any space: clicking the tile moves the split
+  to you instead of opening a second one, and it stays together over a restart.
+  Second splits left by 3.1.0 go back to their space's tab list.
+- Lume Settings: text fields and dropdowns are readable with a light system theme
+  and a dark space; clicking either of the last two categories no longer lights
+  "Media"; two panels no longer open at once; a closed panel is freed from
+  memory; and a field shows what was saved when what you typed was too long.
+- A protected tab's amber dot sits on its icon again in the open sidebar, not on
+  its name.
+- A sleeping muted tab's sound mark is dimmed with its icon and name.
+- Container Rim's edge bar no longer runs under the icon in split tabs.
+- Tabs that can't be unloaded are marked in every space from the start, not only
+  the open one.
+- "Add to Multiview" and "Add Split to Essentials" no longer add to the error
+  Firefox logs as it sorts the tab menu.
+- Multiview reads an address with a stray % in it.
+
+### Removed
+
+- "Also use Zen's excluded list", as Zen no longer has that list. One still saved
+  is added to the sleeper's own once, unless the setting was off.
+
+### Security
+
+- Sites visited in private windows are no longer saved with the toolbar colours.
+  The colours saved so far are cleared once, as they can't be told apart.
+- Saved toolbar colours and hover-card page pictures go when you clear your
+  history, and a page's go when you delete it. None are saved if Firefox keeps no
+  history or clears it on closing.
+- AI renaming only sends the title and address of the page a file came from. It
+  could send those of another open tab, a private one included. The settings and
+  the README say what is sent.
+- API keys and other text settings no longer end up in the CSS of Zen's windows.
+  The first window after updating still has the old text until one more restart.
+- An API key that a service repeats in its error is hidden in the message and in
+  the log.
+
 ## [3.1.0] — 2026-12-31
 
 ### Added
