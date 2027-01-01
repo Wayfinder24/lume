@@ -87,5 +87,5 @@ mv "$tmp_theme" theme.json
 mv "$tmp_changelog" CHANGELOG.md
 
 scripts/build.sh
-node --test tests/tab-sleeper-safety.test.cjs
+node --test tests
 echo "Lume $version, updated $now"

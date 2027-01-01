@@ -6,6 +6,16 @@ Every release of Lume, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Expanded automated Node test suites (`tests/`) covering settings CSS safety and
+  condition evaluation, Tidy Downloads redaction/sanitization/model migration,
+  Tab Sleeper whitelist/evaluation/OS-sleep logic, SVG sanitization, Multiview
+  URL parsing and `postMessage` origin checks, `preferences.json`/asset
+  invariants, `scripts/release.sh`, icon-picker ZIP generation/search, and
+  `LumeApiKeys`/`LumeUrlbarGuard` actors. CI and `scripts/release.sh` now
+  auto-discover all tests via `node --test tests`.
+
 ### Changed
 
 - Replaced legacy Zia-era screenshots on `readme-images` with fresh Lume
@@ -15,6 +25,11 @@ Every release of Lume, newest first. The format follows
   of `README.md`.
 - Aligned the changelog archive cut at `v2.124.4` by moving untagged
   `2.123.0`–`2.124.3` entries to `docs/CHANGELOG-2.x.md`.
+
+### Security
+
+- `cleanSvg()` now also strips SMIL animation elements (`animate`,
+  `animateTransform`, `animateMotion`, `set`) from custom SVG icons.
 
 ## [3.1.2] — 2027-01-01
 

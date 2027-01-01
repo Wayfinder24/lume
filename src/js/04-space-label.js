@@ -175,7 +175,7 @@
   // An icon is only shapes: drop anything that could run or load something
   // before it goes into the browser's own window.
   function cleanSvg(svg) {
-    for (const node of svg.querySelectorAll("script, foreignObject, iframe, embed, object, audio, video")) {
+    for (const node of svg.querySelectorAll("script, foreignObject, iframe, embed, object, audio, video, animate, animateTransform, animateMotion, set")) {
       node.remove();
     }
     for (const node of [svg, ...svg.querySelectorAll("*")]) {
