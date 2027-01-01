@@ -31,8 +31,7 @@ Lume works with all three of Zen's layouts: **Sidebar and Top Toolbar**, **Only 
 > **Moving from standalone `zen-tab-sleeper`?** Turn off the separate Zen Tab Sleeper mod after installing Lume. Its settings and per-tab protections do not carry over automatically.
 
 ## What Lume is
-
-Two mods that used to live apart, folded into one: the look of [Zia](https://github.com/z1n-k/zia) and the tab sleeper that unloads what you aren't using. One settings page, in the **⋯** menu. One thing to keep up with Zen.
+Two mods that used to live apart, folded into one — the look of [Zia](https://github.com/z1n-k/zia) and the tab sleeper that unloads what you aren't using — plus Container Rim, built for Lume from scratch. One settings page, in the ⋯ menu. One thing to keep up with Zen.
 
 ## Features
 
