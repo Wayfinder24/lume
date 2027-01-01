@@ -166,11 +166,12 @@ function findSh() {
   return fs.existsSync(gitSh) ? gitSh : "sh";
 }
 
+// (names keep their case, and selectors match it, as in a real SVG document)
 function createFakeSvgTree(spec) {
   function build(nodeSpec, parent) {
     const node = {
       tagName: nodeSpec.tag,
-      localName: nodeSpec.tag.toLowerCase(),
+      localName: nodeSpec.tag,
       attributes: Object.entries(nodeSpec.attrs || {}).map(([name, value]) => ({ name, value: String(value) })),
       children: [],
       parent,
@@ -196,7 +197,7 @@ function createFakeSvgTree(spec) {
       },
       querySelectorAll(selector) {
         const all = selector.trim() === "*";
-        const tags = all ? null : new Set(selector.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
+        const tags = all ? null : new Set(selector.split(",").map((s) => s.trim()).filter(Boolean));
         const out = [];
         function walk(current) {
           for (const child of current.children) {
