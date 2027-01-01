@@ -6,7 +6,7 @@
 
 - [ ] Edited source files in `src/` (not `lume.uc.js` or `chrome.css` directly)
 - [ ] Ran `scripts/build.sh` and verified `scripts/build.sh --check` passes
-- [ ] Ran `node --test tests`
+- [ ] Ran `node --test "tests/*.test.cjs"`
 - [ ] Added an entry under `## [Unreleased]` in `CHANGELOG.md` (if user-facing)
 - [ ] Updated `README.md`, `preferences.json`, or `docs/` if behavior or settings changed
 - [ ] Kept `theme.json` `version` and `updatedAt` unchanged unless this PR is an intentional release

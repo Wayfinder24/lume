@@ -42,8 +42,8 @@ function withFixture({ changelog = FIXTURE_CHANGELOG, theme = FIXTURE_THEME } = 
   try {
     fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
     fs.mkdirSync(path.join(dir, "tests"), { recursive: true });
-    fs.writeFileSync(path.join(dir, "scripts", "release.sh"), releaseScript, "utf8");
-    fs.writeFileSync(path.join(dir, "scripts", "build.sh"), "#!/bin/sh\nexit 0\n", "utf8");
+    fs.writeFileSync(path.join(dir, "scripts", "release.sh"), releaseScript, { encoding: "utf8", mode: 0o755 });
+    fs.writeFileSync(path.join(dir, "scripts", "build.sh"), "#!/bin/sh\nexit 0\n", { encoding: "utf8", mode: 0o755 });
     fs.writeFileSync(
       path.join(dir, "tests", "stub.test.cjs"),
       'const { test } = require("node:test"); test("ok", () => {});\n',

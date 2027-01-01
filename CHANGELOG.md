@@ -14,7 +14,7 @@ Every release of Lume, newest first. The format follows
   URL parsing and `postMessage` origin checks, `preferences.json`/asset
   invariants, `scripts/release.sh`, icon-picker ZIP generation/search, and
   `LumeApiKeys`/`LumeUrlbarGuard` actors. CI and `scripts/release.sh` now
-  auto-discover all tests via `node --test tests`.
+  auto-discover all tests via `node --test "tests/*.test.cjs"`.
 
 ### Changed
 
