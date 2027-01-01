@@ -28,7 +28,8 @@ Thanks for helping improve Lume. Keep changes focused, preserve the mod's style,
   ```sh
   scripts/build.sh --check
   node --test tests/tab-sleeper-safety.test.cjs
-  sh -n scripts/build.sh scripts/release.sh
+  sh -n scripts/build.sh
+  sh -n scripts/release.sh
   ```
 - **Line endings:** `.gitattributes` and `.editorconfig` enforce LF (`\n`) so `scripts/build.sh --check` (`cmp -s`) passes across macOS, Linux, and Windows.
 

@@ -31,10 +31,9 @@ picture.
 
 ## In the README
 
-The first five images below were shot for 3.1.0 in Zen Twilight 1.29t on
+The five images below were shot for 3.1.0 in Zen Twilight 1.29t on
 **Linux** (with a Windows screenshot of nemini.ai's public landing page shown
-inside the window). The remaining six reuse earlier captures already on the
-`readme-images` branch to illustrate the rest of Lume's feature set.
+inside the window).
 
 | File | Size | Shown at | What it shows |
 | --- | --- | --- | --- |
@@ -43,12 +42,6 @@ inside the window). The remaining six reuse earlier captures already on the
 | `container-rim-split.webp` | 1160×400 | 580 | A split essential tile among ordinary essentials, its halves in Work and Personal. Captured at 4× |
 | `container-rim-sleep.webp` | 580×700 | 290 | Two tabs in Work side by side, one loaded and one asleep with its colour fainter. nemini.ai is the open tab |
 | `tab-sleeper.webp` | 1540×1240 | 770 | The **Tab Sleeper** right-click menu on a protected tab with its amber dot, with sleeping tabs in the sidebar and nemini.ai open |
-| `sidebar-panels.webp` | (existing) | 640 | Bookmarks / History / Synced Tabs sidebar panel in Lume's look |
-| `icon-picker.png` | 948×800 | 474 | The Tabler icon picker, solid icons |
-| `music-card.png` | (existing) | 340 | The now-playing music player card |
-| `pip-controls.webp` | 1200×700 | 600 | Picture-in-picture with Lume's controls showing |
-| `multiview-wall.webp` | 1600×1000 | 760 | Multiview with four videos in one tab |
-| `pdf-view.webp` | 1600×1000 | 760 | A PDF in Lume's viewer |
 
 ## Not in the README yet (ideas for future captures)
 
@@ -64,7 +57,9 @@ inside the window). The remaining six reuse earlier captures already on the
 
 ## Also on the branch (not currently shown in the README)
 
-All 20 remaining files currently present on `origin/readme-images`:
+All 26 remaining files currently present on `origin/readme-images`. The six
+listed last are from before 3.1.0, on an older macOS setup, and need reshooting
+before they go in the README:
 
 | File | Size (approx.) | What it shows |
 | --- | --- | --- |
@@ -88,6 +83,12 @@ All 20 remaining files currently present on `origin/readme-images`:
 | `tab-numbers.webp` | — | Tab numbers displayed while holding `Cmd`/`Ctrl` |
 | `toolbar-dark.webp` | 1600×400 | The toolbar coloured by a dark site |
 | `toolbar-light.webp` | 1600×400 | The toolbar coloured by a light site |
+| `sidebar-panels.webp` | 2000×1353 | The Bookmarks sidebar panel in Lume's look |
+| `icon-picker.png` | 474×506 | The Tabler icon picker, solid icons (its tab still says Zia) |
+| `music-card.png` | 506×560 | The now-playing music player card |
+| `pip-controls.webp` | 2000×1481 | Picture-in-picture with Lume's controls showing |
+| `multiview-wall.webp` | 2000×1353 | Multiview with four videos in one tab (the address still says `z1n-k.github.io`) |
+| `pdf-view.webp` | 2000×1353 | A PDF in Lume's viewer |
 
 ## Handing them over
 

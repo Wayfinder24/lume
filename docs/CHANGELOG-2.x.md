@@ -1,6 +1,6 @@
 # Changelog Archive (2.6.0 – 2.122.28)
 
-Archived pre-fork changelog covering Zia / early Lume history from .6.0 through .122.28. For Lume .123.0 onward, see [CHANGELOG.md](../CHANGELOG.md).
+Archived pre-fork changelog covering Zia / early Lume history from 2.6.0 through 2.122.28. For Lume 2.123.0 onward, see [CHANGELOG.md](../CHANGELOG.md).
 
 ## [2.122.28] — 2026-12-12
 

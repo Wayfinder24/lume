@@ -48,29 +48,15 @@ Almost everything below can be tuned or turned off individually in **Lume Settin
 - **5,166 icons** — searchable Tabler icon picker for folders and spaces, plus custom SVG support and an opt-in local model that names new folders and picks their icons.
 - **Sidebar panels & Library** — styled **Bookmarks**, **History**, and **Synced Tabs** panels positioned full-height beside the page, Lume's redesigned **Library**, and frosted compact mode.
 
-<p>
-  <img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/sidebar-panels.webp" width="520" alt="Bookmarks, History and Synced Tabs sidebar panel styled in Lume's look">
-  <img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/icon-picker.png" width="380" alt="Lume's searchable Tabler icon picker">
-</p>
-
 ### Address Bar, Page & Splits
 - **Dia-style address bar** — clean top or bottom address bar with a blurred, optionally site-coloured pop-up, built-in address bar commands, domain/title display or full URL, and centred layout options.
 - **Splits & navigation** — per-pane address bars in split view, drop cards when dragging a tab onto the page to split it, Lume's find-in-page bar, and Dia's swipe back/forward arrow.
 - **PDF viewer** — a quieter, Dia-styled toolbar and sidebar for PDFs.
 
-<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/pdf-view.webp" width="760" alt="A PDF displayed in Lume's quieter Dia-styled viewer"></p>
-
 ### Media & Multiview
 - **Music player card** — compact now-playing card tinted by the media's artwork (optional YouTube channel picture, emoji stripping, and persistence when popping out to PiP).
 - **Picture-in-picture** — Dia-style controls and edge tuck-away (drag against a screen edge or right-click to tuck; peek or nudge on hover).
 - **Multiview** — right-click a video, page, or tab and choose **Add to Multiview** to grid up to four videos or live streams (YouTube, Twitch, Kick, Vimeo, Dailymotion, or direct video files) in one tab.
-
-<p>
-  <img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/music-card.png" width="290" alt="Lume's compact music player card">
-  <img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/pip-controls.webp" width="490" alt="Picture-in-picture window with Lume's controls showing">
-</p>
-
-<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/multiview-wall.webp" width="760" alt="Multiview displaying four videos side by side in a single tab"></p>
 
 ### AI Download Renaming & Welcome Tour
 - **Rename downloads with AI** (off by default) — renames finished downloads with an undo card using **Mistral AI, OpenAI, Anthropic, Google Gemini, local Ollama, OpenRouter, or any OpenAI-compatible endpoint**, with API keys kept in Firefox's Password Manager.

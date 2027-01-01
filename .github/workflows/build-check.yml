@@ -15,7 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: scripts/build.sh --check
-      - run: sh -n scripts/build.sh scripts/release.sh
+      - run: sh -n scripts/build.sh
+      - run: sh -n scripts/release.sh
       - run: node -e "for (const f of ['theme.json', 'preferences.json']) JSON.parse(require('fs').readFileSync(f, 'utf8'));"
       - run: node --test tests/tab-sleeper-safety.test.cjs
       - run: |
