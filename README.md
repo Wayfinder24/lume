@@ -12,7 +12,7 @@ A [Sine](https://github.com/CosmoCreeper/Sine) mod for Zen Browser: Zia's Dia-in
 
 > **AI disclosure:** AI was used to assist in creating this mod, including its code, tests, and documentation.
 
-<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/hero.webp" width="800" alt="Zen with Lume: nemini.ai with the toolbar in the page's own near-black, coloured folders, essentials with a split tile, a music player card at the bottom left, and sleeping tabs dimmed"></p>
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/hero.webp" width="800" alt="Zen with Lume: nemini.ai with the toolbar in the page's own near-black, coloured folders, split essentials, a music player card at the bottom left, and a sleeping tab dimmed"></p>
 
 ## Thank you
 
@@ -58,21 +58,20 @@ Almost everything below can be tuned or turned off individually in **Lume Settin
 
 <p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/sidebar-panels.webp" width="800" alt="Bookmarks sidebar panel styled full-height beside nemini.ai in Lume's look"></p>
 
-<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/icon-picker.webp" width="560" alt="Lume's searchable Tabler icon picker open on the GitHub folder"></p>
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/icon-picker.webp" width="403" alt="Lume's searchable Tabler icon picker open on the Nemini folder"></p>
 
 ### Address Bar, Page & Splits
 - **Dia-style address bar** — clean top or bottom address bar with a blurred, optionally site-coloured pop-up, built-in address bar commands, domain/title display or full URL, and centred layout options.
 - **Splits & navigation** — per-pane address bars in split view, drop cards when dragging a tab onto the page to split it, Lume's find-in-page bar, and Dia's swipe back/forward arrow.
 - **PDF viewer** — a quieter, Dia-styled toolbar and sidebar for PDFs.
 
-<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/pdf-view.webp" width="800" alt="A PDF open in Lume's quieter Dia-styled PDF viewer"></p>
 
 ### Media & Multiview
 - **Music player card** — compact now-playing card tinted by the media's artwork (optional YouTube channel picture, emoji stripping, and persistence when popping out to PiP).
 - **Picture-in-picture** — Dia-style controls and edge tuck-away (drag against a screen edge or right-click to tuck; peek or nudge on hover).
 - **Multiview** — right-click a video, page, or tab and choose **Add to Multiview** to grid up to four videos or live streams (YouTube, Twitch, Kick, Vimeo, Dailymotion, or direct video files) in one tab.
 
-<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/music-card.webp" width="800" alt="The now-playing music player card at the bottom of the sidebar with sound bars on the playing tab"></p>
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/music-card.webp" width="206" alt="Sidebar showing animated sound bars on the playing tab and two expanded music player cards at the bottom, the active one lit by its artwork glow"></p>
 
 <p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/pip-controls.webp" width="800" alt="A picture-in-picture video popped out in the corner with Lume's controls showing"></p>
 
