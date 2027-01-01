@@ -41,13 +41,18 @@ test("WebRTC requires both probes to report no activity", () => {
   assert.equal(probes(null, { browserHasStreams() { throw Error("unavailable"); } }).hasActiveWebRTC(tab(false)), null);
 });
 
-test("both dialog managers must be recognized and closed", () => {
+test("dialog managers that exist must be recognized and closed", () => {
   const { hasOpenTabDialogs } = probes();
   const box = (a, b) => ({ tabDialogBox: { _tabDialogManager: a, _contentDialogManager: b } });
   assert.equal(hasOpenTabDialogs(box({ hasDialogs: false }, { _dialogs: [] })), false);
   assert.equal(hasOpenTabDialogs(box({ hasDialogs: false }, { _dialogs: [{}] })), true);
   assert.equal(hasOpenTabDialogs(box({ hasDialogs: false }, {})), null);
-  assert.equal(hasOpenTabDialogs({}), null);
+  assert.equal(hasOpenTabDialogs(box({}, { hasDialogs: false })), null);
+  assert.equal(hasOpenTabDialogs(box(undefined, undefined)), null);
+  // Firefox makes the box with the first dialog, and its content manager with the first page alert
+  assert.equal(hasOpenTabDialogs({}), false);
+  assert.equal(hasOpenTabDialogs(box({ hasDialogs: false }, undefined)), false);
+  assert.equal(hasOpenTabDialogs(box({ hasDialogs: true }, undefined)), true);
   assert.equal(hasOpenTabDialogs({ get tabDialogBox() { throw Error("unavailable"); } }), null);
 });
 

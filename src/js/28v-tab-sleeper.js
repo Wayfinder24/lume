@@ -1217,13 +1217,14 @@
         reportOnce("Could not inspect tab dialog box; keeping tab loaded to be safe:", error);
         return null;
       }
-      if (!box) {
-        reportOnce("Tab dialog box unavailable; keeping tab loaded");
-        return null;
-      }
+      // Firefox makes the box with the tab's first dialog, so without one there's none open.
+      if (!box) return false;
       try {
         const tabMgr = inspectDialogManager(box._tabDialogManager);
-        const contentMgr = inspectDialogManager(box._contentDialogManager);
+        // Made with the page's first alert, confirm or prompt: the same goes for it.
+        const contentMgr = box._contentDialogManager
+          ? inspectDialogManager(box._contentDialogManager)
+          : false;
         if (tabMgr === true || contentMgr === true) return true;
         if (tabMgr === null || contentMgr === null) {
           reportOnce(
