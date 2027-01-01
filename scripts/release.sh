@@ -14,7 +14,7 @@ case "$version" in
     exit 1
     ;;
 esac
-printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || {
+printf '%s\n' "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' || {
   echo "Invalid version '$version': expected X.Y.Z" >&2
   exit 1
 }
