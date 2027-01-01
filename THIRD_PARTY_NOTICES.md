@@ -5,7 +5,7 @@ Lume itself is licensed under the MIT License (see [LICENSE](LICENSE)). This fil
 | Work | Author(s) | License | License / Notice File | Files Covered |
 | --- | --- | --- | --- | --- |
 | [Zia](https://github.com/z1n-k/zia) | z1n-k | MIT | [LICENSE](LICENSE) | Foundation for Lume's chrome, styles, settings, and core features |
-| [Zen Tab Sleeper](https://github.com/Wayfinder24/zen-tab-sleeper) | Wayfinder24 | MIT in Lume (originally MPL-2.0 standalone; relicensed by sole author) | [LICENSE](LICENSE) | `src/js/28v-tab-sleeper.js`, `src/js/28w-tab-sleeper-menu.js`, `src/css/33-tab-sleeper.css` |
+| [Zen Tab Sleeper](https://github.com/Wayfinder24/zen-tab-sleeper) | Wayfinder24 | MIT | [LICENSE](LICENSE) | `src/js/28v-tab-sleeper.js`, `src/js/28w-tab-sleeper-menu.js`, `src/css/33-tab-sleeper.css` |
 | [Libraries.dev](https://libraries.dev) (`thinking-orbs`, `voice-glow`, `metal-fx`) | Jakub Antalik | MIT | [LICENSES/libraries-dev-MIT.txt](LICENSES/libraries-dev-MIT.txt) | `src/js/28r-ultra-orb-engine.js`, `src/js/28t-ultra-glow-engine.js`, `src/css/28b-ultra-glow.css`, `welcome/metal.js` |
 | [Paper Shaders](https://github.com/paper-design/shaders) (`@paper-design/shaders`) | Paper Design, Inc. | Apache License 2.0 | [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) | `liquidMetal` fragment shader and sizing vertex shader (`vertex-shader.ts @ 0.0.80`) vendored verbatim in `welcome/metal.js` via `metal-fx` |
 | PiP Tuck Away | Apostol Apostolov | MIT | [LICENSES/pip-tuck-away-MIT.txt](LICENSES/pip-tuck-away-MIT.txt) | Edge-tucking Picture-in-Picture logic in `lume-pip.js` |
