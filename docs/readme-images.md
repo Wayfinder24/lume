@@ -29,17 +29,16 @@ picture.
 
 ## In the README
 
-All 11 files currently on the `readme-images` branch are used in `README.md`.
-The hero and six feature captures were shot in Zen Twilight on **Windows** with
-live `nemini.ai`; the four Container Rim and Tab Sleeper captures remain from
-3.1.0 in Zen Twilight 1.29t on **Linux**.
+Ten of the 11 files on the `readme-images` branch are used in `README.md`; the
+other is listed below the table. The hero and five feature captures were shot in
+Zen Twilight on **Windows** with live `nemini.ai`; the four Container Rim and
+Tab Sleeper captures remain from 3.1.0 in Zen Twilight 1.29t on **Linux**.
 
 | File | Size | Shown at | What it shows |
 | --- | --- | --- | --- |
 | `hero.webp` | 1600×870 | 800 | Live `nemini.ai` with site-coloured toolbar, coloured folders, split essentials, music card at bottom left, and a sleeping tab dimmed |
 | `sidebar-panels.webp` | 1600×875 | 800 | The Bookmarks sidebar panel styled full-height beside `nemini.ai` |
 | `icon-picker.webp` | 403×472 | 403 | Lume's searchable Tabler icon picker open on the Nemini folder |
-| `pdf-view.webp` | 1280×696 | 800 | A PDF open in Lume's quieter Dia-styled PDF viewer |
 | `music-card.webp` | 206×811 | 206 | Sidebar crop showing sound bars on the playing tab and two expanded music player cards at the bottom, the active one lit by its artwork glow |
 | `pip-controls.webp` | 1600×869 | 800 | Picture-in-picture video popped out in the corner with Lume's controls showing |
 | `multiview-wall.webp` | 1600×868 | 800 | Multiview tiling four videos in a single tab |
@@ -47,6 +46,9 @@ live `nemini.ai`; the four Container Rim and Tab Sleeper captures remain from
 | `container-rim-split.webp` | 1160×400 | 580 | A split essential tile among ordinary essentials, its halves in Work and Personal. Captured at 4× |
 | `container-rim-sleep.webp` | 580×700 | 290 | Two tabs in Work side by side, one loaded and one asleep with its colour fainter. `nemini.ai` is the open tab |
 | `tab-sleeper.webp` | 1540×1240 | 770 | The **Tab Sleeper** right-click menu on a protected tab with its amber dot, with sleeping tabs in the sidebar and `nemini.ai` open |
+
+`pdf-view.webp` (1280×696) is on the branch but left out of the README: a PDF
+open in Lume's quieter Dia-styled PDF viewer.
 
 All legacy Zia-era captures have been purged from the `readme-images` branch.
 

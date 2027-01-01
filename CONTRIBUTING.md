@@ -27,7 +27,7 @@ Thanks for helping improve Lume. Keep changes focused, preserve the mod's style,
 - **Verify your changes** before opening a PR:
   ```sh
   scripts/build.sh --check
-  node --test tests/tab-sleeper-safety.test.cjs
+  node --test "tests/*.test.cjs"
   sh -n scripts/build.sh
   sh -n scripts/release.sh
   ```

@@ -33,7 +33,7 @@ grep -q '^## \[Unreleased\]' CHANGELOG.md || {
 unreleased_body="$(awk '
   /^## \[Unreleased\]/ { f = 1; next }
   /^## / { f = 0 }
-  f && /[^[:space:]]/ { print }
+  f && /[^ \t\r\n]/ { print }
 ' CHANGELOG.md)"
 [ -n "$unreleased_body" ] || {
   echo "CHANGELOG.md's [Unreleased] section is empty" >&2
@@ -87,5 +87,5 @@ mv "$tmp_theme" theme.json
 mv "$tmp_changelog" CHANGELOG.md
 
 scripts/build.sh
-node --test tests/tab-sleeper-safety.test.cjs
+node --test "tests/*.test.cjs"
 echo "Lume $version, updated $now"

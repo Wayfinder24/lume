@@ -18,8 +18,8 @@ jobs:
       - run: sh -n scripts/build.sh
       - run: sh -n scripts/release.sh
       - run: node -e "for (const f of ['theme.json', 'preferences.json']) JSON.parse(require('fs').readFileSync(f, 'utf8'));"
-      - run: node --test tests/tab-sleeper-safety.test.cjs
+      - run: node --test "tests/*.test.cjs"
       - run: |
-          for file in src/js/*.js lume.uc.js lume-pip.js actors/*.sys.mjs tidy-downloads/*.js welcome/welcome.js welcome/metal.js; do
+          for file in src/js/*.js lume.uc.js lume-pip.js actors/*.sys.mjs tidy-downloads/*.js welcome/welcome.js welcome/metal.js tests/*.cjs; do
             node --check "$file" || exit 1
           done
