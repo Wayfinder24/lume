@@ -29,7 +29,7 @@ Every release of Lume, newest first. The format follows
 ### Security
 
 - `cleanSvg()` now also strips SMIL animation elements (`animate`,
-  `animateTransform`, `animateMotion`, `set`) from custom SVG icons.
+  `animateTransform`, `animateMotion`, `set`) from SVG space icons.
 
 ## [3.1.2] — 2027-01-01
 
