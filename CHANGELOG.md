@@ -6,6 +6,8 @@ Every release of Lume, newest first. The format follows
 
 ## [Unreleased]
 
+## [3.1.3] — 2027-01-01
+
 ### Added
 
 - Expanded automated Node test suites (`tests/`) covering settings CSS safety and
@@ -25,6 +27,14 @@ Every release of Lume, newest first. The format follows
   of `README.md`.
 - Aligned the changelog archive cut at `v2.124.4` by moving untagged
   `2.123.0`–`2.124.3` entries to `docs/CHANGELOG-2.x.md`.
+
+### Fixed
+
+- Sidebar panels placed beside the page (`lume.sidebar-panels.beside`) and
+  their resize splitter now follow Zen's page slide when the Library opens,
+  instead of staying in place over the Library. The Library also measures its
+  edge clearance against an open beside-the-page panel so it stays clear in
+  compact mode.
 
 ### Security
 
@@ -186,7 +196,8 @@ Every release of Lume, newest first. The format follows
 
 For earlier history (`2.6.0`–`2.124.3`), see [docs/CHANGELOG-2.x.md](docs/CHANGELOG-2.x.md).
 
-[Unreleased]: https://github.com/Wayfinder24/lume/compare/v3.1.2...HEAD
+[Unreleased]: https://github.com/Wayfinder24/lume/compare/v3.1.3...HEAD
+[3.1.3]: https://github.com/Wayfinder24/lume/compare/v3.1.2...v3.1.3
 [3.1.2]: https://github.com/Wayfinder24/lume/compare/v3.1.1...v3.1.2
 [3.1.1]: https://github.com/Wayfinder24/lume/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/Wayfinder24/lume/compare/v3.0.1...v3.1.0

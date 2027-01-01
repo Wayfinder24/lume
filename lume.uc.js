@@ -18625,6 +18625,24 @@
         noteError("sidebar panels: reload", err);
       }
     };
+    // Zen slides #zen-appcontent-wrapper aside with an inline transform when
+    // the Library opens. Moved out beside it, the panel and its splitter
+    // mirror that transform so they move with the page instead of staying on
+    // top of the Library.
+    const followCardSlide = () => {
+      const active = box.parentNode !== home;
+      const transform = active ? card.style.getPropertyValue("transform") : "";
+      const priority = active ? card.style.getPropertyPriority("transform") : "";
+      for (const el of [box, splitter]) {
+        if (el.style.getPropertyValue("transform") !== transform || el.style.getPropertyPriority("transform") !== priority) {
+          if (transform) {
+            el.style.setProperty("transform", transform, priority);
+          } else {
+            el.style.removeProperty("transform");
+          }
+        }
+      }
+    };
     const place = () => {
       const beside = Services.prefs.getBoolPref(SIDEBAR_BESIDE_PREF, true);
       setFlag("lume-panels-beside", beside);
@@ -18649,12 +18667,14 @@
         splitter.setAttribute("resizeafter", resize[1] ?? "none");
         moved = true;
       }
+      followCardSlide();
       if (moved) {
         reload();
       }
     };
     place();
     watchPrefs(SIDEBAR_BESIDE_PREF, place);
+    new MutationObserver(followCardSlide).observe(card, { attributes: true, attributeFilter: ["style"] });
 
     // no wider than Zen lets the tab sidebar be (dragging its edge stops
     // there too), and following that setting if it's changed
@@ -19255,10 +19275,11 @@
     }
   }
 
-  // How far the page beside the open Library covers its edge, measured as it is (24-library.css
-  // keeps the Library clear of it by that much): Zen moves the page aside by its own reckoning
-  // of the gaps round it, not Lume's, so it fell short or over by a few pixels, more or less
-  // with the sidebar pinned or hidden (#476, #512)
+  // How far the page (or an open sidebar panel sitting beside it on the same side) covers the
+  // open Library's edge, measured as it is (24-library.css keeps the Library clear of it by
+  // that much): Zen moves the page aside by its own reckoning of the gaps round it, not Lume's,
+  // so it fell short or over by a few pixels, more or less with the sidebar pinned or hidden
+  // (#476, #512)
   function fitLibraryToPage(library) {
     const measure = () => {
       if (!library.hasAttribute("open")) {
@@ -19270,7 +19291,12 @@
         return;
       }
       const onRight = root.getAttribute("zen-right-side") === "true";
-      const overlap = Math.max(0, Math.ceil(onRight ? page.right - box.left : box.right - page.left));
+      const panel = root.hasAttribute("lume-panels-beside") ? document.getElementById("sidebar-box") : null;
+      const beside = panel && !panel.hidden && panel.hasAttribute("sidebar-positionend") === onRight
+        ? panel.getBoundingClientRect()
+        : null;
+      const target = beside?.width ? beside : page;
+      const overlap = Math.max(0, Math.ceil(onRight ? target.right - box.left : box.right - target.left));
       setStyle(library, "--lume-lib-page-overlap", overlap ? `${overlap}px` : null);
     };
     // (once Zen's opening slide has settled, the page with it)
@@ -19439,7 +19465,13 @@
       new MutationObserver(watchLibrary).observe(toolbox.parentNode, { childList: true });
     }
     watchLibrary();
-    window.addEventListener("resize", () => watched && safely("library: page overlap", () => fitLibraryToPage(watched)));
+    const refit = () => watched?.hasAttribute("open") && safely("library: page overlap", () => fitLibraryToPage(watched));
+    window.addEventListener("resize", refit);
+    const panel = document.getElementById("sidebar-box");
+    if (panel) {
+      new MutationObserver(refit).observe(panel, { attributes: true, attributeFilter: ["hidden", "sidebar-positionend"] });
+    }
+    new MutationObserver(refit).observe(root, { attributes: true, attributeFilter: ["lume-panels-beside", "zen-compact-mode", "zen-right-side"] });
     // (and before the downloads fan out above the Library button)
     document.getElementById("zen-library-button")?.addEventListener("mouseenter", () => safely("library: rows", matchLibraryRowsToTabs));
     safely("library: rows", matchLibraryRowsToTabs);

@@ -409,6 +409,24 @@
         noteError("sidebar panels: reload", err);
       }
     };
+    // Zen slides #zen-appcontent-wrapper aside with an inline transform when
+    // the Library opens. Moved out beside it, the panel and its splitter
+    // mirror that transform so they move with the page instead of staying on
+    // top of the Library.
+    const followCardSlide = () => {
+      const active = box.parentNode !== home;
+      const transform = active ? card.style.getPropertyValue("transform") : "";
+      const priority = active ? card.style.getPropertyPriority("transform") : "";
+      for (const el of [box, splitter]) {
+        if (el.style.getPropertyValue("transform") !== transform || el.style.getPropertyPriority("transform") !== priority) {
+          if (transform) {
+            el.style.setProperty("transform", transform, priority);
+          } else {
+            el.style.removeProperty("transform");
+          }
+        }
+      }
+    };
     const place = () => {
       const beside = Services.prefs.getBoolPref(SIDEBAR_BESIDE_PREF, true);
       setFlag("lume-panels-beside", beside);
@@ -433,12 +451,14 @@
         splitter.setAttribute("resizeafter", resize[1] ?? "none");
         moved = true;
       }
+      followCardSlide();
       if (moved) {
         reload();
       }
     };
     place();
     watchPrefs(SIDEBAR_BESIDE_PREF, place);
+    new MutationObserver(followCardSlide).observe(card, { attributes: true, attributeFilter: ["style"] });
 
     // no wider than Zen lets the tab sidebar be (dragging its edge stops
     // there too), and following that setting if it's changed
