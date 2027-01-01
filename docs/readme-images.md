@@ -36,13 +36,13 @@ live `nemini.ai`; the four Container Rim and Tab Sleeper captures remain from
 
 | File | Size | Shown at | What it shows |
 | --- | --- | --- | --- |
-| `hero.webp` | 1280×696 | 800 | Live `nemini.ai` with site-coloured toolbar, coloured folders, essentials with a split tile, music card at bottom left, and sleeping tabs dimmed |
-| `sidebar-panels.webp` | 1280×696 | 800 | The Bookmarks sidebar panel styled full-height beside `nemini.ai` |
-| `icon-picker.webp` | 1120×700 | 560 | Lume's searchable Tabler icon picker open on the GitHub folder |
+| `hero.webp` | 1600×870 | 800 | Live `nemini.ai` with site-coloured toolbar, coloured folders, split essentials, music card at bottom left, and a sleeping tab dimmed |
+| `sidebar-panels.webp` | 1600×875 | 800 | The Bookmarks sidebar panel styled full-height beside `nemini.ai` |
+| `icon-picker.webp` | 403×472 | 403 | Lume's searchable Tabler icon picker open on the Nemini folder |
 | `pdf-view.webp` | 1280×696 | 800 | A PDF open in Lume's quieter Dia-styled PDF viewer |
-| `music-card.webp` | 1280×696 | 800 | Now-playing music player card at the bottom of the sidebar with sound bars on the playing tab |
-| `pip-controls.webp` | 1600×862 | 800 | Picture-in-picture video popped out in the corner with Lume's controls showing |
-| `multiview-wall.webp` | 1280×696 | 800 | Multiview tiling four videos in a single tab |
+| `music-card.webp` | 206×811 | 206 | Sidebar crop showing sound bars on the playing tab and two expanded music player cards at the bottom, the active one lit by its artwork glow |
+| `pip-controls.webp` | 1600×869 | 800 | Picture-in-picture video popped out in the corner with Lume's controls showing |
+| `multiview-wall.webp` | 1600×868 | 800 | Multiview tiling four videos in a single tab |
 | `container-rim.webp` | 580×2370 | 290 | The same essentials and tabs five times, stacked: Zen Default, then the four Container Rim styles |
 | `container-rim-split.webp` | 1160×400 | 580 | A split essential tile among ordinary essentials, its halves in Work and Personal. Captured at 4× |
 | `container-rim-sleep.webp` | 580×700 | 290 | Two tabs in Work side by side, one loaded and one asleep with its colour fainter. `nemini.ai` is the open tab |
