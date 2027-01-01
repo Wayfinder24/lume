@@ -30,7 +30,7 @@
 //   glow.setPlaying(false);  // the level settles and the glow fades out
 //   glow.setDark(false);     // switch palette and tuning
 //   glow.setColors(list);    // the lobes' colours ("rgb(r, g, b)"), or null for the theme's
-//   glow.setMotion(m);       // optional: the package's `motion` (see NOTES.md)
+//   glow.setMotion(m);       // optional: the package's `motion`
 //   glow.destroy();
 //
 // Plain functions in a shared scope: no imports or exports. Needs glow.css.

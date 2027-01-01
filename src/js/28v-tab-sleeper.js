@@ -2,9 +2,7 @@
   // in Lume Settings under "Tab sleeper"; the tabs' right-click menu is 28w.
   //
   // Ported from Zen Tab Sleeper 1.1.3, Copyright (c) 2026 Wayfinder24.
-  // This Source Code Form is subject to the terms of the Mozilla Public
-  // License, v. 2.0. If a copy of the MPL was not distributed with this
-  // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+  // Relicensed under the MIT License for Lume (see LICENSE).
   const TAB_SLEEPER_PREF = "lume.features.tab-sleeper";
 
   const tabSleeper = (() => {

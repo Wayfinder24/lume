@@ -1,5 +1,5 @@
 /* Lume glow: the bottom-edge glow of voice-glow 0.3.0 (VoiceBeam), ported without React.
-   voice-glow is MIT licensed, Copyright (c) 2026 Jakub Antalik. See NOTES.md.
+   voice-glow is MIT licensed, Copyright (c) 2026 Jakub Antalik.
 
    lumeGlow() appends .lume-glow to the card. The card must be position: relative
    and carry the border-radius; the glow clips to its outline, corner-shape

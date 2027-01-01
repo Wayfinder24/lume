@@ -2,9 +2,13 @@
 
 **Zen, made better — and it sleeps.**
 
-A [Sine](https://github.com/CosmoCreeper/Sine) mod for Zen Browser: Zia's look, with the tab sleeper folded in.
+A [Sine](https://github.com/CosmoCreeper/Sine) mod for Zen Browser: Zia's Dia-inspired look, Container Rim, and the built-in tab sleeper in one package.
 
-[Install](#install) · [Container Rim](#container-rim) · [The sleeper](#the-sleeper) · [Settings](#settings) · [Good to know](#good-to-know) · [Credits](#credits)
+[![Latest release](https://img.shields.io/github/v/release/Wayfinder24/lume)](https://github.com/Wayfinder24/lume/releases/latest)
+[![Build check](https://github.com/Wayfinder24/lume/actions/workflows/build-check.yml/badge.svg)](https://github.com/Wayfinder24/lume/actions/workflows/build-check.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[Install](#install) · [Features](#features) · [Container Rim](#container-rim) · [The sleeper](#the-sleeper) · [Settings](#settings) · [Good to know](#good-to-know) · [Credits](#credits) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
 <p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/hero.webp" width="800" alt="Zen with Lume: nemini.ai with the toolbar in the page's own near-black, and a sidebar with four essentials, tabs marked in their containers' colours and two tabs asleep"></p>
 
@@ -16,9 +20,47 @@ A [Sine](https://github.com/CosmoCreeper/Sine) mod for Zen Browser: Zia's look, 
 
 Lume works with all three of Zen's layouts: **Sidebar and Top Toolbar**, **Only Sidebar** and **Collapsed Sidebar**. If Lume doesn't load, open `about:support` and click **Clear startup cache**.
 
+> **Moving from standalone `zen-tab-sleeper`?** Turn off the separate Zen Tab Sleeper mod after installing Lume. Its settings and per-tab protections do not carry over automatically.
+
 ## What Lume is
 
 Two mods that used to live apart, folded into one: the look of [Zia](https://github.com/z1n-k/zia) and the tab sleeper that unloads what you aren't using. One settings page, in the **⋯** menu. One thing to keep up with Zen.
+
+## Features
+
+Almost everything below can be tuned or turned off individually in **Lume Settings** (**⋯** menu).
+
+### Look, Glass & Ultra
+- **Site-coloured toolbar** — the toolbar adopts the active page's top colour (or falls back to your theme colour), with an optional accent-coloured or Lume blue loading bar.
+- **Page card framing** — Lume's rounded page corners or full edge-to-edge mode with no gap.
+- **Glass edges** (opt-in) — essentials, cards, and Library buttons edged like macOS Tahoe's glass, lighting up where pressed, with optional blur over video.
+- **Ultra effects** (on by default) — a thinking orb while tabs load, drifting colour around the open essential, an artwork-coloured glow under the music player, springy Library selection, and liquid-metal lettering in the welcome tour.
+
+### Tabs, Essentials & Glance
+- **Hover cards** — frosted previews for tabs and folders, with optional page pictures and folder tinting.
+- **Sound bars** — animated bars on playing tabs (glow, artwork, or plain colours), with optional motion even when reduced motion is enabled.
+- **Tab numbers & undo close** — hold `Cmd`/`Ctrl` (or `Option`/`Alt`) to number tabs and jump by typing; `Cmd`/`Ctrl+Z` reopens closed tabs, folders, and splits.
+- **Glance upgrades** — small page thumbnails inside tabs, optional "open links in Glance" (`Other sites` or `Every link`), and an optional genie opening animation.
+- **Essentials & Container Rim** — narrower, two-per-row, stretch-last-row, and split essential tiles, plus container colour marking (see [Container Rim](#container-rim)).
+
+### Sidebar, Folders & Library
+- **Glass folders** — springy open/close animation, custom colours, tint-when-open option, and a *Drag tabs here* slot for empty folders.
+- **5,166 icons** — searchable Tabler icon picker for folders and spaces, plus custom SVG support and an opt-in local model that names new folders and picks their icons.
+- **Sidebar panels & Library** — styled **Bookmarks**, **History**, and **Synced Tabs** panels positioned full-height beside the page, Lume's redesigned **Library**, and frosted compact mode.
+
+### Address Bar, Page & Splits
+- **Dia-style address bar** — clean top or bottom address bar with a blurred, optionally site-coloured pop-up, built-in address bar commands, domain/title display or full URL, and centred layout options.
+- **Splits & navigation** — per-pane address bars in split view, drop cards when dragging a tab onto the page to split it, Lume's find-in-page bar, and Dia's swipe back/forward arrow.
+- **PDF viewer** — a quieter, Dia-styled toolbar and sidebar for PDFs.
+
+### Media & Multiview
+- **Music player card** — compact now-playing card tinted by the media's artwork (optional YouTube channel picture, emoji stripping, and persistence when popping out to PiP).
+- **Picture-in-picture** — Dia-style controls and edge tuck-away (drag against a screen edge or right-click to tuck; peek or nudge on hover).
+- **Multiview** — right-click a video, page, or tab and choose **Add to Multiview** to grid up to four videos or live streams (YouTube, Twitch, Kick, Vimeo, Dailymotion, or direct video files) in one tab.
+
+### AI Download Renaming & Welcome Tour
+- **Rename downloads with AI** (off by default) — renames finished downloads with an undo card using **Mistral AI, OpenAI, Anthropic, Google Gemini, local Ollama, OpenRouter, or any OpenAI-compatible endpoint**, with API keys kept in Firefox's Password Manager.
+- **Welcome tour** — interactive walkthrough on install and on headline updates (replayable from Lume Settings).
 
 ## Container Rim
 
@@ -76,7 +118,7 @@ Lume unloads tabs you aren't using, across every Zen workspace, through the brow
 
 ## Settings
 
-Open **Lume Settings** from the **⋯** menu, or find them under Lume in Sine. Almost everything can be switched off.
+Open **Lume Settings** from the **⋯** menu (9 sections, 119 settings in total), or find the same options under Lume in Sine. **Lume Settings** uses shorter display names than Sine's raw list (for example, *Timeout in this space* instead of *Active workspace idle timeout*, and *Never sleep these sites* instead of *Domain whitelist*). The tables below use Sine's labels from `preferences.json`.
 
 <details>
 <summary>Container Rim settings and their defaults</summary>
@@ -95,12 +137,12 @@ Open **Lume Settings** from the **⋯** menu, or find them under Lume in Sine. A
 | Setting | Default |
 | --- | --- |
 | Tab sleeper (the whole feature) | On |
-| **Timers & limits** | — |
+| **Timers and limits** | — |
 | Active workspace idle timeout (minutes, 0 = disabled) | 30 |
 | Unload tabs in background workspaces | On |
 | Background workspace idle timeout (minutes, 0 = disabled) | 10 |
-| Sweep interval (seconds) | 60 |
-| Minimum loaded regular tabs to keep | 5 |
+| Sweep interval (seconds, min 1) | 60 |
+| Minimum loaded regular tabs to keep (all workspaces) | 5 |
 | Maximum loaded regular tabs before trimming oldest (0 = unlimited) | 0 |
 | **Protections** | — |
 | Protect Essentials | On |
@@ -111,7 +153,7 @@ Open **Lume Settings** from the **⋯** menu, or find them under Lume in Sine. A
 | Protect tabs synced across multiple windows (workaround for Zen #17633) | Off |
 | Do not auto-unload tabs in Private Browsing windows | On |
 | Remember per-tab protection across browser restarts | On |
-| **Exceptions & appearance** | — |
+| **Exceptions and appearance** | — |
 | Domain whitelist | (empty) |
 | Dim and desaturate unloaded tabs | On |
 | **Advanced** | — |
@@ -124,7 +166,9 @@ Open **Lume Settings** from the **⋯** menu, or find them under Lume in Sine. A
 
 - Lume is tested on macOS, Windows and Linux, and looks its best in dark mode.
 - Other mods may conflict. If something looks off, turn them off and add them back one at a time.
-- **Rename downloads with AI** is off by default. Turned on, it sends the AI service you chose the finished file's name and site, the title and address of the page it came from (with the search words, if that's a search), and a small copy if it's a picture. Downloads from private windows are never sent. Your API key is kept with your Firefox passwords, and syncs with them if you sync those.
+- **Rename downloads with AI** is off by default. It supports **Mistral AI, OpenAI, Anthropic, Google Gemini, local Ollama, OpenRouter, and custom OpenAI-compatible endpoints**. When turned on, it sends the chosen service the finished file's name and site, the title and address of the page it came from (with search words, if that's a search), and a small copy if it's a picture. Downloads from private windows are never sent. API keys are kept in Firefox's Password Manager, and sync with your passwords if you sync those.
+- **Local folder naming** (`lume.features.folder-icon-suggest`) is off by default. Turning it on downloads a one-time ~25 MB local model to suggest names and icons for new folders.
+- **Multiview** (`lume.multiview`) is on by default. Opening a Multiview tab loads `https://wayfinder24.github.io/lume/multiview/` (hosted from this repo's `docs/` directory via GitHub Pages), storing the queued video IDs and titles in the URL hash and embedding the third-party players you choose (YouTube, Twitch, Kick, Vimeo, Dailymotion, or direct video URLs).
 
 <details>
 <summary>Animations not moving?</summary>
@@ -135,8 +179,8 @@ Lume follows your system's reduced motion setting. To let Zen animate anyway, ad
 
 ## Credits
 
-Lume is built on [Zia](https://github.com/z1n-k/zia) by z1n-k (MIT) — the look, the settings page, and most of what you see. The tab sleeper came from [zen-tab-sleeper](https://github.com/Wayfinder24/zen-tab-sleeper) by Wayfinder24.
+Lume — including the built-in tab sleeper ported from [zen-tab-sleeper](https://github.com/Wayfinder24/zen-tab-sleeper) — is MIT-licensed. See [LICENSE](LICENSE).
 
-Lume is MIT-licensed. See [LICENSE](LICENSE). The tab sleeper's own files (`src/js/28v`, `28w` and `src/css/33`) are [MPL-2.0](https://mozilla.org/MPL/2.0/), as they were in zen-tab-sleeper.
+Lume is built on [Zia](https://github.com/z1n-k/zia) by z1n-k (MIT), and includes or adapts work from **Tidy Downloads** (Bxthesda & Zylaah, **not MIT** — included with permission; see [tidy-downloads/NOTICE.md](tidy-downloads/NOTICE.md)), **Libraries.dev** (`thinking-orbs`, `voice-glow`, `metal-fx` by Jakub Antalik, MIT), **Paper Shaders** (Paper Design, Inc., Apache-2.0 — shaders vendored inside `welcome/metal.js`), **PiP Tuck Away** (Apostol Apostolov, MIT), and **Tabler Icons** (Paweł Kuna, MIT). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full notices and license texts.
 
 > **AI disclosure:** AI was used to assist in creating this mod, including its code, tests, and documentation.

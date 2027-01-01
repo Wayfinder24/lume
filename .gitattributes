@@ -1,8 +1,21 @@
 # Left out of the zip GitHub makes of the repo, which is what Sine installs:
-# the mod doesn't need its source parts, build script or GitHub Pages site.
+# the mod doesn't need its source parts, build script, tests, dev docs or GitHub Pages site.
 /src export-ignore
 /scripts export-ignore
 /docs export-ignore
 /.github export-ignore
 /.gitattributes export-ignore
+/.gitignore export-ignore
+/.editorconfig export-ignore
+/tests export-ignore
+/CHANGELOG.md export-ignore
+/SECURITY.md export-ignore
+/CONTRIBUTING.md export-ignore
+
+# Consistent LF line endings so scripts/build.sh --check (cmp -s) works across OSes.
+* text=auto eol=lf
 *.sh text eol=lf
+*.ttf binary
+*.png binary
+*.webp binary
+*.gif binary
