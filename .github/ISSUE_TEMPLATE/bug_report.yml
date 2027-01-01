@@ -1,0 +1,78 @@
+name: Bug report
+description: Report a bug or visual glitch in Lume
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: lume_version
+    attributes:
+      label: Lume version
+      description: Release tag or version shown in Sine / `theme.json`
+      placeholder: e.g. 3.1.1
+    validations:
+      required: true
+  - type: input
+    id: zen_version
+    attributes:
+      label: Zen Browser version
+      placeholder: e.g. 1.12.x / Twilight 1.29t
+    validations:
+      required: true
+  - type: dropdown
+    id: layout
+    attributes:
+      label: Zen layout
+      options:
+        - Sidebar and Top Toolbar
+        - Only Sidebar
+        - Collapsed Sidebar
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: theme_mode
+    attributes:
+      label: Theme mode
+      options:
+        - Dark
+        - Light
+        - System / Mixed
+    validations:
+      required: true
+  - type: textarea
+    id: other_mods
+    attributes:
+      label: Other Sine mods enabled
+      description: List any other installed/enabled Sine mods, or write "None".
+      placeholder: None
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: console_logs
+    attributes:
+      label: Browser Console output (optional)
+      description: Errors from Browser Console (Ctrl+Shift+J / Cmd+Shift+J) or sleeper debug logs if relevant.
+      render: text

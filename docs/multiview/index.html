@@ -212,8 +212,28 @@
     font-weight: 600;
   }
 
+  #empty a {
+    color: #6cb6ff;
+    text-decoration: none;
+  }
+
+  #empty a:hover {
+    text-decoration: underline;
+  }
+
   #empty[hidden] {
     display: none;
+  }
+
+  noscript {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #101012;
+    color: rgba(255, 255, 255, 0.78);
+    text-align: center;
   }
 </style>
 </head>
@@ -223,7 +243,9 @@
   <strong>Multiview</strong>
   <span>Right-click a video, its page or its tab and choose <b>Add to Multiview</b>.<br>
   Up to four at a time, from YouTube, Twitch, Kick, Vimeo, Dailymotion or video files, live streams included.</span>
+  <span>Part of <a href="https://github.com/Wayfinder24/lume" rel="noopener">Lume</a> for Zen Browser.</span>
 </div>
+<noscript>Multiview needs JavaScript enabled to load embedded players.</noscript>
 <script>
 (() => {
   "use strict";

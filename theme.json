@@ -1,7 +1,7 @@
 {
   "id": "lume",
   "name": "Lume",
-  "description": "Zen Browser, rebuilt with a Dia-inspired finish: page card, site-colored toolbar, redesigned sidebar.",
+  "description": "Zen Browser with a Dia-inspired look, built-in Tab Sleeper, and Container Rim: site-coloured toolbar, glass folders, hover cards, Multiview, and automatic idle-tab unloading.",
   "image": "https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/hero.webp",
   "readme": "https://raw.githubusercontent.com/Wayfinder24/lume/main/README.md",
   "author": "Wayfinder24",
@@ -20,7 +20,9 @@
   "tags": [
     "chrome",
     "layout",
-    "sleek"
+    "sleek",
+    "tabs",
+    "containers"
   ],
   "fork": [
     "zen"

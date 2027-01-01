@@ -22376,7 +22376,7 @@
 //   glow.setPlaying(false);  // the level settles and the glow fades out
 //   glow.setDark(false);     // switch palette and tuning
 //   glow.setColors(list);    // the lobes' colours ("rgb(r, g, b)"), or null for the theme's
-//   glow.setMotion(m);       // optional: the package's `motion` (see NOTES.md)
+//   glow.setMotion(m);       // optional: the package's `motion`
 //   glow.destroy();
 //
 // Plain functions in a shared scope: no imports or exports. Needs glow.css.
@@ -24217,9 +24217,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
   // in Lume Settings under "Tab sleeper"; the tabs' right-click menu is 28w.
   //
   // Ported from Zen Tab Sleeper 1.1.3, Copyright (c) 2026 Wayfinder24.
-  // This Source Code Form is subject to the terms of the Mozilla Public
-  // License, v. 2.0. If a copy of the MPL was not distributed with this
-  // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+  // Relicensed under the MIT License for Lume (see LICENSE).
   const TAB_SLEEPER_PREF = "lume.features.tab-sleeper";
 
   const tabSleeper = (() => {
@@ -26152,9 +26150,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
   // (Lume Settings > Tab sleeper). The sleeping itself is 28v.
   //
   // Ported from Zen Tab Sleeper 1.1.3, Copyright (c) 2026 Wayfinder24.
-  // This Source Code Form is subject to the terms of the Mozilla Public
-  // License, v. 2.0. If a copy of the MPL was not distributed with this
-  // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+  // Relicensed under the MIT License for Lume (see LICENSE).
   function createTabSleeperMenu() {
     const contextMenu = document.getElementById("tabContextMenu");
     let separator = null;

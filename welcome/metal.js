@@ -7,8 +7,7 @@
  * renderer (one small WebGL2 canvas, a crop of it copied into each instance at
  * about 15 fps), the glyph mask, the inner-shadow rim and the optional halo
  * are the package's, constant for constant. React is replaced by plain DOM and
- * one shared requestAnimationFrame loop. What changed and why is in NOTES.md
- * next to this file.
+ * one shared requestAnimationFrame loop.
  *
  * metal-fx is MIT licensed:
  *

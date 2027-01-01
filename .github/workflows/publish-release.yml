@@ -25,6 +25,7 @@ jobs:
             exit 0
           fi
           scripts/build.sh --check
-          awk -v v="$version" 'index($0, "## [" v "]") == 1 { f = 1; next } /^## \[/ { f = 0 } f' CHANGELOG.md > notes.md
+          node --test tests/tab-sleeper-safety.test.cjs
+          awk -v v="$version" 'index($0, "## [" v "]") == 1 { f = 1; next } /^(## |\[)/ { f = 0 } f' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "CHANGELOG.md has no section for $version" >&2; exit 1; }
           gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --notes-file notes.md --latest
