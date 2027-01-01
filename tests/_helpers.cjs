@@ -174,6 +174,12 @@ function createFakeSvgTree(spec) {
       attributes: Object.entries(nodeSpec.attrs || {}).map(([name, value]) => ({ name, value: String(value) })),
       children: [],
       parent,
+      textContent: nodeSpec.text || "",
+      append(child) {
+        child.remove();
+        child.parent = node;
+        node.children.push(child);
+      },
       removeAttributeNode(attr) {
         const idx = node.attributes.indexOf(attr);
         if (idx >= 0) node.attributes.splice(idx, 1);

@@ -6,7 +6,18 @@ const coreSrc = readRepoFile("src", "js", "00-core.js");
 const spaceLabelSrc = readRepoFile("src", "js", "04-space-label.js");
 
 const { svgSourceOf } = runInVm(extractFunction(coreSrc, "svgSourceOf"));
-const { cleanSvg } = runInVm(extractFunction(spaceLabelSrc, "cleanSvg"));
+// A stand-in for the browser's own CSS parser: one rule per line, and only
+// plain rules are CSSStyleRules
+class CSSStyleRule {}
+class CSSStyleSheet {
+  replaceSync(css) {
+    this.cssRules = css.split("\n").map((cssText) => Object.assign(cssText.startsWith("@") ? {} : new CSSStyleRule(), { cssText }));
+  }
+}
+const { cleanSvg } = runInVm(
+  [extractFunction(spaceLabelSrc, "cleanSvg"), extractFunction(spaceLabelSrc, "scopedCss")].join("\n"),
+  { CSSStyleSheet, CSSStyleRule }
+);
 
 describe("svgSourceOf", () => {
   test("accepts valid SVGs and strips UTF-8 BOM and Firefox build directives", () => {
@@ -55,6 +66,27 @@ describe("cleanSvg", () => {
       ["path"]
     );
     assert.equal(svg.children[0].getAttr("d"), "M0 0h10");
+  });
+
+  test("keeps style rules to the icon and drops at-rules", () => {
+    const svg = createFakeSvgTree({
+      tag: "svg",
+      children: [
+        {
+          tag: "defs",
+          children: [
+            { tag: "style", text: '@import "https://evil.test/a.css";\n.a { fill: red; }\n* { color: blue; }' },
+            { tag: "style", text: "@font-face { font-family: x; }" },
+          ],
+        },
+        { tag: "path", attrs: { class: "a" } },
+      ],
+    });
+    cleanSvg(svg);
+    // (directly in the svg: @scope reaches no further than the style's parent)
+    assert.deepEqual(svg.children.map((c) => c.localName), ["defs", "path", "style", "style"]);
+    assert.equal(svg.children[2].textContent, "@scope { .a { fill: red; } * { color: blue; } }");
+    assert.equal(svg.children[3].textContent, "");
   });
 
   test("strips event handlers, external links, and javascript/data/vbscript URIs while keeping #refs", () => {

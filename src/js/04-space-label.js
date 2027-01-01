@@ -178,6 +178,10 @@
     for (const node of svg.querySelectorAll("script, foreignObject, iframe, embed, object, audio, video, animate, animateTransform, animateMotion, set")) {
       node.remove();
     }
+    for (const style of svg.querySelectorAll("style")) {
+      style.textContent = scopedCss(style.textContent);
+      svg.append(style);
+    }
     for (const node of [svg, ...svg.querySelectorAll("*")]) {
       for (const attr of [...node.attributes]) {
         const name = attr.name.toLowerCase();
@@ -194,6 +198,19 @@
         }
       }
     }
+  }
+
+  // An icon's own style rules (many drawing apps keep its colours there) would
+  // restyle the whole window: @scope with no selector keeps them to the style
+  // element's parent, so it's moved to the top of the icon (it's often in
+  // <defs>). Written back from the parsed rules, so a stray } can't
+  // close the scope, and only plain rules are kept (@import and the like load
+  // things or reach outside it).
+  function scopedCss(css) {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    const rules = [...sheet.cssRules].filter((rule) => rule instanceof CSSStyleRule);
+    return rules.length ? `@scope { ${rules.map((rule) => rule.cssText).join(" ")} }` : "";
   }
 
   function removeSpaceLabel(indicator) {
