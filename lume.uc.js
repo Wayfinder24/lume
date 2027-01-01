@@ -24424,32 +24424,42 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     function hasDevToolsOpen(tab) {
       try {
         const shim = getDevToolsShim();
-        if (!shim || !shim.isInitialized?.()) return false;
+        if (typeof shim?.isInitialized !== "function") return null;
+        const initialized = shim.isInitialized();
+        if (initialized === false) return false;
+        if (initialized !== true) return null;
         if (typeof shim.hasToolboxForTab === "function") {
-          return Boolean(shim.hasToolboxForTab(tab));
+          const result = shim.hasToolboxForTab(tab);
+          return typeof result === "boolean" ? result : null;
         }
         if (typeof shim.gDevTools?.getToolboxForTab === "function") {
-          return Boolean(shim.gDevTools.getToolboxForTab(tab));
+          const result = shim.gDevTools.getToolboxForTab(tab);
+          return result === null ? false : typeof result === "object" ? true : null;
         }
         if (typeof shim.getToolboxForTab === "function") {
-          return Boolean(shim.getToolboxForTab(tab));
+          const result = shim.getToolboxForTab(tab);
+          return result === null ? false : typeof result === "object" ? true : null;
         }
       } catch {
-        // Never break sweeps if DevTools internals change.
+        return null;
       }
-      return false;
+      return null;
     }
 
     // Catches calls and data transfers that show no sharing or audio indicator.
     function hasActiveWebRTC(tab) {
       try {
-        const browser = tab.linkedBrowser;
-        return Boolean(
-          browser?.browsingContext?.currentWindowGlobal?.hasActivePeerConnections?.() ||
-            getWebRTCUI()?.browserHasStreams?.(browser)
-        );
+        const browser = tab?.linkedBrowser;
+        const global = browser?.browsingContext?.currentWindowGlobal;
+        const ui = getWebRTCUI();
+        const peers = typeof global?.hasActivePeerConnections === "function"
+          ? global.hasActivePeerConnections() : null;
+        const streams = typeof ui?.browserHasStreams === "function"
+          ? ui.browserHasStreams(browser) : null;
+        if (peers === true || streams === true) return true;
+        return peers === false && streams === false ? false : null;
       } catch {
-        return false;
+        return null;
       }
     }
 
@@ -25221,13 +25231,21 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       ) {
         return reject("media or sharing", "Protected (Media/Sharing)");
       }
-      if (config.protectMedia && hasActiveWebRTC(tab)) {
-        // Closing a connection fires no tab event, so keep the idle clock fresh.
-        if (mutate) touchTab(tab, now, windows, copyCache);
-        return reject("media or sharing", "Protected (Media/Sharing)");
+      if (config.protectMedia) {
+        const webrtc = hasActiveWebRTC(tab);
+        if (webrtc !== false) {
+          if (webrtc === null) reportOnce("Could not inspect WebRTC state; keeping tab loaded");
+          // Closing a connection fires no tab event, so keep the idle clock fresh.
+          if (mutate) touchTab(tab, now, windows, copyCache);
+          return reject("media or sharing", "Protected (Media/Sharing)");
+        }
       }
-      if (config.protectDevtools && hasDevToolsOpen(tab)) {
-        return reject("devtools open", "Protected (DevTools)");
+      if (config.protectDevtools) {
+        const devtools = hasDevToolsOpen(tab);
+        if (devtools !== false) {
+          if (devtools === null) reportOnce("Could not inspect DevTools state; keeping tab loaded");
+          return reject("devtools open", "Protected (DevTools)");
+        }
       }
       // Opt-in workaround for Zen #17633: discarding a tab synced with another open window can revert history.
       if (config.protectSynced && copies.length > 0) {
@@ -25391,41 +25409,48 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
 
     function inspectDialogManager(manager) {
       if (!manager || typeof manager !== "object") {
-        return { recognized: false, open: false };
+        return null;
       }
       if (typeof manager.hasDialogs === "boolean") {
-        return { recognized: true, open: manager.hasDialogs };
+        return manager.hasDialogs;
       }
       if (Array.isArray(manager._dialogs)) {
-        return { recognized: true, open: manager._dialogs.length > 0 };
+        return manager._dialogs.length > 0;
       }
-      return { recognized: false, open: false };
+      return null;
     }
 
     function hasOpenTabDialogs(browser) {
-      if (!browser) return false;
+      if (!browser) {
+        reportOnce("Cannot inspect tab dialogs without a browser; keeping tab loaded");
+        return null;
+      }
       let box;
       try {
         box = browser.tabDialogBox;
       } catch (error) {
         reportOnce("Could not inspect tab dialog box; keeping tab loaded to be safe:", error);
-        return true;
+        return null;
       }
+      // Firefox makes the box with the tab's first dialog, so without one there's none open.
       if (!box) return false;
       try {
         const tabMgr = inspectDialogManager(box._tabDialogManager);
-        const contentMgr = inspectDialogManager(box._contentDialogManager);
-        if (tabMgr.open || contentMgr.open) return true;
-        if (!tabMgr.recognized && !contentMgr.recognized) {
+        // Made with the page's first alert, confirm or prompt: the same goes for it.
+        const contentMgr = box._contentDialogManager
+          ? inspectDialogManager(box._contentDialogManager)
+          : false;
+        if (tabMgr === true || contentMgr === true) return true;
+        if (tabMgr === null || contentMgr === null) {
           reportOnce(
             "Unrecognized TabDialogBox structure; keeping tabs with dialog boxes loaded to be safe"
           );
-          return true;
+          return null;
         }
         return false;
       } catch (error) {
         reportOnce("Could not inspect open tab dialogs; keeping tab loaded to be safe:", error);
-        return true;
+        return null;
       }
     }
 
@@ -25473,7 +25498,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     async function discardUnit(unit, evalOptions, floorTarget, config = readEvalConfig()) {
       const myRun = run;
       // Check open dialogs before flushing to avoid unnecessary SessionStore IPC.
-      if (!config.forceDiscard && unit.tabs.some(tab => hasOpenTabDialogs(tab.linkedBrowser))) {
+      if (!config.forceDiscard && unit.tabs.some(tab => hasOpenTabDialogs(tab.linkedBrowser) !== false)) {
         backOff(unit.tabs);
         debug("Tab has an open dialog; cooling down:", unit.primaryTab);
         return { aborted: false, discarded: false };
@@ -25505,7 +25530,7 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       }
 
       // Firefox's discardBrowser checks tab-modal dialogs, not content-modal alert/confirm/prompt.
-      if (!config.forceDiscard && unit.tabs.some(tab => hasOpenTabDialogs(tab.linkedBrowser))) {
+      if (!config.forceDiscard && unit.tabs.some(tab => hasOpenTabDialogs(tab.linkedBrowser) !== false)) {
         backOff(unit.tabs);
         debug("Tab has an open dialog; cooling down:", unit.primaryTab);
         return { aborted: false, discarded: false };
