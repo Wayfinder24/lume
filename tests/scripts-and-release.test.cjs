@@ -46,7 +46,7 @@ function withFixture({ changelog = FIXTURE_CHANGELOG, theme = FIXTURE_THEME, inn
     fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
     fs.mkdirSync(path.join(dir, "tests"), { recursive: true });
     fs.writeFileSync(path.join(dir, "scripts", "release.sh"), releaseScript, { encoding: "utf8", mode: 0o755 });
-    fs.writeFileSync(path.join(dir, "scripts", "build.sh"), "#!/bin/sh\nexit 0\n", { encoding: "utf8", mode: 0o755 });
+    fs.writeFileSync(path.join(dir, "scripts", "build.sh"), "#!/bin/sh\necho built >> built.txt\n", { encoding: "utf8", mode: 0o755 });
     fs.writeFileSync(path.join(dir, "tests", "stub.test.cjs"), innerTest, "utf8");
     fs.writeFileSync(path.join(dir, "CHANGELOG.md"), changelog, "utf8");
     fs.writeFileSync(path.join(dir, "theme.json"), theme, "utf8");
@@ -69,6 +69,7 @@ describe("scripts/release.sh", () => {
     withFixture({}, (dir) => {
       const res = runRelease(dir, "3.1.2");
       assert.equal(res.status, 0, res.stderr);
+      assert.ok(fs.existsSync(path.join(dir, "built.txt")), "release.sh didn't run build.sh");
 
       const theme = JSON.parse(fs.readFileSync(path.join(dir, "theme.json"), "utf8"));
       assert.equal(theme.version, "3.1.2");
