@@ -12,16 +12,14 @@ picture.
 
 ## For every image
 
-- **Zen with Lume**, dark mode, **Sidebar and Top Toolbar** layout (macOS
-  preferred; Linux and Windows captures are fine when they keep the same visual
-  baseline).
+- **Zen with Lume**, dark mode, **Sidebar and Top Toolbar** layout (macOS,
+  Linux, or Windows captures are fine when they keep the same visual baseline).
 - **The same setup throughout:** one space, the same essentials and folders,
   and the same wallpaper where possible, so the images read as one product.
 - **Real, recognisable sites** (YouTube, GitHub, Twitch, Reddit…), nothing
   personal: no email, account names, notifications or private tabs.
-- **Retina captures, shown at half size:** export at the size given (that's
-  the 2× size). Stills as **WebP** (or PNG for small crops), motion as **GIF
-  under 5MB** or **MP4** (GitHub plays uploaded MP4s inline).
+- **Captures:** stills as **WebP**, motion as **GIF under 5MB** or **MP4**
+  (GitHub plays uploaded MP4s inline).
 - **Loops:** short (3–6s), start and end on the same frame, no cursor
   jumping in from nowhere.
 - **Containers:** Firefox's own defaults, so the colours match everywhere:
@@ -31,17 +29,26 @@ picture.
 
 ## In the README
 
-The five images below were shot for 3.1.0 in Zen Twilight 1.29t on
-**Linux** (with a Windows screenshot of nemini.ai's public landing page shown
-inside the window).
+All 11 files currently on the `readme-images` branch are used in `README.md`.
+The hero and six feature captures were shot in Zen Twilight on **Windows** with
+live `nemini.ai`; the four Container Rim and Tab Sleeper captures remain from
+3.1.0 in Zen Twilight 1.29t on **Linux**.
 
 | File | Size | Shown at | What it shows |
 | --- | --- | --- | --- |
-| `hero.webp` | 1600×1000 | 800 | The whole window on nemini.ai: the toolbar coloured by the site, essentials, container colours and two sleeping tabs. First thing anyone sees |
+| `hero.webp` | 1280×696 | 800 | Live `nemini.ai` with site-coloured toolbar, coloured folders, essentials with a split tile, music card at bottom left, and sleeping tabs dimmed |
+| `sidebar-panels.webp` | 1280×696 | 800 | The Bookmarks sidebar panel styled full-height beside `nemini.ai` |
+| `icon-picker.webp` | 1120×700 | 560 | Lume's searchable Tabler icon picker open on the GitHub folder |
+| `pdf-view.webp` | 1280×696 | 800 | A PDF open in Lume's quieter Dia-styled PDF viewer |
+| `music-card.webp` | 1280×696 | 800 | Now-playing music player card at the bottom of the sidebar with sound bars on the playing tab |
+| `pip-controls.webp` | 1600×862 | 800 | Picture-in-picture video popped out in the corner with Lume's controls showing |
+| `multiview-wall.webp` | 1280×696 | 800 | Multiview tiling four videos in a single tab |
 | `container-rim.webp` | 580×2370 | 290 | The same essentials and tabs five times, stacked: Zen Default, then the four Container Rim styles |
 | `container-rim-split.webp` | 1160×400 | 580 | A split essential tile among ordinary essentials, its halves in Work and Personal. Captured at 4× |
-| `container-rim-sleep.webp` | 580×700 | 290 | Two tabs in Work side by side, one loaded and one asleep with its colour fainter. nemini.ai is the open tab |
-| `tab-sleeper.webp` | 1540×1240 | 770 | The **Tab Sleeper** right-click menu on a protected tab with its amber dot, with sleeping tabs in the sidebar and nemini.ai open |
+| `container-rim-sleep.webp` | 580×700 | 290 | Two tabs in Work side by side, one loaded and one asleep with its colour fainter. `nemini.ai` is the open tab |
+| `tab-sleeper.webp` | 1540×1240 | 770 | The **Tab Sleeper** right-click menu on a protected tab with its amber dot, with sleeping tabs in the sidebar and `nemini.ai` open |
+
+All legacy Zia-era captures have been purged from the `readme-images` branch.
 
 ## Not in the README yet (ideas for future captures)
 
@@ -54,41 +61,6 @@ inside the window).
 | `split-essential.webp` | 800×500 | A split essential tile (two sites in halves) among ordinary essentials, selected |
 | `pip-tuck.gif` | 1200×700 | Picture-in-picture thrown at the screen edge, tucking into the frosted strip, then pulled back out |
 | `folder-naming.gif` | 600×400 | Three shopping tabs made into a folder; the name **Clothing** and its icon filling in |
-
-## Also on the branch (not currently shown in the README)
-
-All 26 remaining files currently present on `origin/readme-images`. The six
-listed last are from before 3.1.0, on an older macOS setup, and need reshooting
-before they go in the README:
-
-| File | Size | What it shows |
-| --- | --- | --- |
-| `folder-empty.png` | 550×184 | A tinted empty folder with its *Drag tabs here* slot |
-| `folder-icon-empty.png` | 574×184 | Glass folder icon (empty) |
-| `folder-icon-one.png` | 568×176 | Glass folder icon (one sheet) |
-| `folder-icon-tinted.png` | 574×252 | Glass folder icon (tinted) |
-| `folder-icon-two.png` | 562×228 | Glass folder icon (two sheets) |
-| `glance-essential.png` | 550×228 | A glance card springing from an essential |
-| `glance-tab.png` | 548×238 | A glance tile at the end of a tab |
-| `glance-tab-picture.png` | 410×155 | A glance page picture tucked inside a tab |
-| `glass-address-pop-up.webp` | 2000×1256 | The address pop-up frosted over a photo |
-| `glass-compact-sidebar.webp` | 2000×1253 | The compact sidebar frosted over a photo |
-| `glass-hover-card.png` | 1050×240 | A tab's hover card, frosted |
-| `multiview-menu.webp` | 970×1298 | **Add to Multiview** in a video's right-click menu |
-| `multiview-tile.webp` | 1448×820 | A Multiview tile's hover buttons |
-| `pip-tucked.png` | 538×1378 | Picture-in-picture tucked into the side of the screen |
-| `sidebar.png` | 518×322 | Lume sidebar overview |
-| `space-colour.png` | 1600×1082 | Space colour theming in the sidebar |
-| `split-drag.png` | 1600×1002 | Dragging a tab onto the page to split it |
-| `tab-numbers.webp` | 984×1824 | Tab numbers displayed while holding `Cmd`/`Ctrl` |
-| `toolbar-dark.webp` | 2000×778 | The toolbar coloured by a dark site |
-| `toolbar-light.webp` | 2000×761 | The toolbar coloured by a light site |
-| `sidebar-panels.webp` | 2000×1353 | The Bookmarks sidebar panel in Lume's look |
-| `icon-picker.png` | 474×506 | The Tabler icon picker, solid icons (its tab still says Zia) |
-| `music-card.png` | 506×560 | The now-playing music player card |
-| `pip-controls.webp` | 2000×1481 | Picture-in-picture with Lume's controls showing |
-| `multiview-wall.webp` | 2000×1353 | Multiview with four videos in one tab (the address still says `z1n-k.github.io`) |
-| `pdf-view.webp` | 2000×1353 | A PDF in Lume's viewer |
 
 ## Handing them over
 

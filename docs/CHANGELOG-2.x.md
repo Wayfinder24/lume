@@ -1,6 +1,107 @@
-# Changelog Archive (2.6.0 – 2.122.28)
+# Changelog Archive (2.6.0 – 2.124.3)
 
-Archived pre-fork changelog covering Zia / early Lume history from 2.6.0 through 2.122.28. For Lume 2.123.0 onward, see [CHANGELOG.md](../CHANGELOG.md).
+Archived history before Lume's first tagged release (`v2.124.4`), covering `2.6.0` through `2.124.3`. For tagged Lume releases (`2.124.4` onward), see [CHANGELOG.md](../CHANGELOG.md).
+
+## [2.124.3] — 2026-12-29
+
+### Fixed
+
+- Picture-in-picture: the subtitles panel has Lume's look again with Firefox's
+  current switch and text size controls.
+- A video is still noticed after its tab moves to another window, or after
+  going back to its page.
+- Sidebar panels: the icons, buttons and lines are dark in light spaces.
+- Lume no longer writes over your own "untrim the address" choice at every start.
+- The address bar guard is loaded fresh after an update.
+
+### Removed
+
+- Hooks and styles for parts of Zen that no longer exist.
+
+## [2.124.2] — 2026-12-29
+
+### Fixed
+
+- Closing a window no longer leaves it held in memory by Lume's download,
+  toolbar, extension icon and AI renaming listeners.
+- AI renaming adds its listeners to a settings page once, not on every visit.
+- AI renaming with Google or OpenAI: the defaults and the request now suit
+  current models. Saved choices of retired models move to their successors.
+
+## [2.124.1] — 2026-12-29
+
+### Fixed
+
+- Hovering a pinned or essential Gmail, Calendar or Notion tab shows only Zen's
+  card, not Lume's on top of it.
+- "Unload Other Tabs" leaves essentials, pinned tabs, splits, Glance, tabs
+  playing or sharing and tabs protected by the Tab Sleeper mod loaded.
+- Lume's folder bounce no longer looks at animations outside the sidebar's
+  spaces.
+
+## [2.124.0] — 2026-12-29
+
+### Added
+
+- Zen's own split essentials work in Lume's sidebar. With the split essentials
+  setting off, the tab's right-click menu, the hover card and dragging a split
+  onto the essentials all make Zen's split essential, drawn as one of Lume's
+  tiles. A split of three or four tabs becomes Zen's even with the setting on.
+
+### Fixed
+
+- A split essential made by Zen (two essentials split together) is drawn as one
+  tile, not as separate tiles inside a box, and Lume's own dragging and tile
+  counting treat it as one.
+
+## [2.123.4] — 2026-12-29
+
+### Fixed
+
+- API key fields show one eye, not two: Firefox's own, drawn inside the field,
+  is hidden, and Lume's beside it stays. In Lume Settings a key field and its eye
+  now line up with the other fields.
+
+## [2.123.3] — 2026-12-29
+
+### Fixed
+
+- With links opening in Glance, Lume now reads Zen's current key settings:
+  Shift+click is left to Zen when Zen uses it (its default for Glance), and
+  links open as usual when Zen's Glance key is set to none.
+- Links in a Little Zen window work again with links opening in Glance. They
+  are left to the page there, as Little Zen has no Glance.
+
+## [2.123.2] — 2026-12-29
+
+### Fixed
+
+- API keys no longer show as plain text in Sine's list of Lume's settings. They
+  are dots there and in Lume Settings, with an eye button beside each that shows
+  the key while you need to read it.
+
+## [2.123.1] — 2026-12-29
+
+### Fixed
+
+- The Google API key no longer shows up in the browser console when listing Gemini models
+  fails on the network: the error message carried the request URL, key and all.
+- AI download renaming with Anthropic works again: the models Lume offered were retired. A
+  saved choice of one moves to its successor.
+- Picture-in-picture's captions button shows whether subtitles are on.
+- One failing listener at startup no longer stops the rest of Lume from starting.
+
+## [2.123.0] — 2026-12-29
+
+### Removed
+
+- The daily install count: its setting, its code and the workflow that recorded it.
+- The app name and address sent to OpenRouter with AI download renaming.
+
+### Changed
+
+- Links and the manifest's author now point to Wayfinder24/lume.
+- The Multiview page is loaded from wayfinder24.github.io (GitHub Pages must be on).
 
 ## [2.122.28] — 2026-12-12
 
