@@ -6,6 +6,8 @@ Every release of Lume, newest first. The format follows
 
 ## [Unreleased]
 
+## [3.1.2] — 2027-01-01
+
 ### Changed
 
 - Relicensed Lume's built-in tab sleeper files (`src/js/28v-tab-sleeper.js`,
@@ -260,7 +262,8 @@ Every release of Lume, newest first. The format follows
 
 For pre-fork history (`2.6.0`–`2.122.28`), see [docs/CHANGELOG-2.x.md](docs/CHANGELOG-2.x.md).
 
-[Unreleased]: https://github.com/Wayfinder24/lume/compare/v3.1.1...HEAD
+[Unreleased]: https://github.com/Wayfinder24/lume/compare/v3.1.2...HEAD
+[3.1.2]: https://github.com/Wayfinder24/lume/compare/v3.1.1...v3.1.2
 [3.1.1]: https://github.com/Wayfinder24/lume/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/Wayfinder24/lume/compare/v3.0.1...v3.1.0
 [3.0.1]: https://github.com/Wayfinder24/lume/compare/v3.0.0...v3.0.1

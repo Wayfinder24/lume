@@ -19,6 +19,12 @@ printf '%s\n' "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9]
   exit 1
 }
 
+prev_version="$(awk -F'"' '/"version":/ { print $4; exit }' theme.json)"
+if [ "$prev_version" = "$version" ]; then
+  echo "theme.json is already at version $version" >&2
+  exit 1
+fi
+
 grep -q '^## \[Unreleased\]' CHANGELOG.md || {
   echo "CHANGELOG.md has no [Unreleased] section" >&2
   exit 1
@@ -41,15 +47,6 @@ tmp_theme="$(mktemp)"
 tmp_changelog="$(mktemp)"
 trap 'rm -f "$tmp_theme" "$tmp_changelog"' EXIT
 
-awk -v v="$version" -v ts="$now" '
-  {
-    sub(/"version": "[^"]*"/, "\"version\": \"" v "\"")
-    sub(/"updatedAt": "[^"]*"/, "\"updatedAt\": \"" ts "\"")
-    print
-  }
-' theme.json > "$tmp_theme"
-mv "$tmp_theme" theme.json
-
 awk -v v="$version" -v d="$today" '
   /^## \[Unreleased\]/ && !done {
     print "## [Unreleased]"
@@ -58,8 +55,35 @@ awk -v v="$version" -v d="$today" '
     done = 1
     next
   }
+  /^\[Unreleased\]: .*\/compare\/v.*\.\.\.HEAD$/ && !links_done {
+    line = $0
+    sub(/^\[Unreleased\]: /, "", line)
+    split(line, parts, "/compare/")
+    base = parts[1] "/compare/"
+    prev_tag = parts[2]
+    sub(/\.\.\.HEAD$/, "", prev_tag)
+    print "[Unreleased]: " base "v" v "...HEAD"
+    print "[" v "]: " base prev_tag "...v" v
+    links_done = 1
+    next
+  }
   { print }
 ' CHANGELOG.md > "$tmp_changelog"
+
+grep -q "^\[$version\]: " "$tmp_changelog" || {
+  echo "CHANGELOG.md has no valid [Unreleased] compare link to update" >&2
+  exit 1
+}
+
+awk -v v="$version" -v ts="$now" '
+  {
+    sub(/"version": "[^"]*"/, "\"version\": \"" v "\"")
+    sub(/"updatedAt": "[^"]*"/, "\"updatedAt\": \"" ts "\"")
+    print
+  }
+' theme.json > "$tmp_theme"
+
+mv "$tmp_theme" theme.json
 mv "$tmp_changelog" CHANGELOG.md
 
 scripts/build.sh

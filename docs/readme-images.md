@@ -61,28 +61,28 @@ All 26 remaining files currently present on `origin/readme-images`. The six
 listed last are from before 3.1.0, on an older macOS setup, and need reshooting
 before they go in the README:
 
-| File | Size (approx.) | What it shows |
+| File | Size | What it shows |
 | --- | --- | --- |
-| `folder-empty.png` | 720×300 | A tinted empty folder with its *Drag tabs here* slot |
-| `folder-icon-empty.png` | — | Glass folder icon (empty) |
-| `folder-icon-one.png` | — | Glass folder icon (one sheet) |
-| `folder-icon-tinted.png` | — | Glass folder icon (tinted) |
-| `folder-icon-two.png` | — | Glass folder icon (two sheets) |
-| `glance-essential.png` | 720×400 | A glance card springing from an essential |
-| `glance-tab.png` | 720×400 | A glance tile at the end of a tab |
-| `glance-tab-picture.png` | — | A glance page picture tucked inside a tab |
-| `glass-address-pop-up.webp` | 1600×900 | The address pop-up frosted over a photo |
-| `glass-compact-sidebar.webp` | 1600×1000 | The compact sidebar frosted over a photo |
-| `glass-hover-card.png` | 1040×500 | A tab's hover card, frosted |
-| `multiview-menu.webp` | 720×500 | **Add to Multiview** in a video's right-click menu |
-| `multiview-tile.webp` | 720×500 | A Multiview tile's hover buttons |
-| `pip-tucked.png` | 360×700 | Picture-in-picture tucked into the side of the screen |
-| `sidebar.png` | — | Lume sidebar overview |
-| `space-colour.png` | — | Space colour theming in the sidebar |
-| `split-drag.png` | — | Dragging a tab onto the page to split it |
-| `tab-numbers.webp` | — | Tab numbers displayed while holding `Cmd`/`Ctrl` |
-| `toolbar-dark.webp` | 1600×400 | The toolbar coloured by a dark site |
-| `toolbar-light.webp` | 1600×400 | The toolbar coloured by a light site |
+| `folder-empty.png` | 550×184 | A tinted empty folder with its *Drag tabs here* slot |
+| `folder-icon-empty.png` | 574×184 | Glass folder icon (empty) |
+| `folder-icon-one.png` | 568×176 | Glass folder icon (one sheet) |
+| `folder-icon-tinted.png` | 574×252 | Glass folder icon (tinted) |
+| `folder-icon-two.png` | 562×228 | Glass folder icon (two sheets) |
+| `glance-essential.png` | 550×228 | A glance card springing from an essential |
+| `glance-tab.png` | 548×238 | A glance tile at the end of a tab |
+| `glance-tab-picture.png` | 410×155 | A glance page picture tucked inside a tab |
+| `glass-address-pop-up.webp` | 2000×1256 | The address pop-up frosted over a photo |
+| `glass-compact-sidebar.webp` | 2000×1253 | The compact sidebar frosted over a photo |
+| `glass-hover-card.png` | 1050×240 | A tab's hover card, frosted |
+| `multiview-menu.webp` | 970×1298 | **Add to Multiview** in a video's right-click menu |
+| `multiview-tile.webp` | 1448×820 | A Multiview tile's hover buttons |
+| `pip-tucked.png` | 538×1378 | Picture-in-picture tucked into the side of the screen |
+| `sidebar.png` | 518×322 | Lume sidebar overview |
+| `space-colour.png` | 1600×1082 | Space colour theming in the sidebar |
+| `split-drag.png` | 1600×1002 | Dragging a tab onto the page to split it |
+| `tab-numbers.webp` | 984×1824 | Tab numbers displayed while holding `Cmd`/`Ctrl` |
+| `toolbar-dark.webp` | 2000×778 | The toolbar coloured by a dark site |
+| `toolbar-light.webp` | 2000×761 | The toolbar coloured by a light site |
 | `sidebar-panels.webp` | 2000×1353 | The Bookmarks sidebar panel in Lume's look |
 | `icon-picker.png` | 474×506 | The Tabler icon picker, solid icons (its tab still says Zia) |
 | `music-card.png` | 506×560 | The now-playing music player card |
