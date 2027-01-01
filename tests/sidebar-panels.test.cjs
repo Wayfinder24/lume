@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { readRepoFile, extractFunction, runInVm } = require("./_helpers.cjs");
 
 const sidebarPanelsSrc = readRepoFile("src", "js", "28h-sidebar-panels.js");
+const librarySrc = readRepoFile("src", "js", "28k-library.js");
 const SIDEBAR_BESIDE_PREF = "lume.sidebar-panels.beside";
 
 function createStyle(onChange) {
@@ -330,5 +331,146 @@ describe("placeSidebarPanel card slide syncing", () => {
     assert.equal(splitter.previousElementSibling, box);
     assert.equal(box.style.getPropertyValue("transform"), "translateX(-150px)");
     assert.equal(splitter.style.getPropertyValue("transform"), "translateX(-150px)");
+  });
+});
+
+function runFitLibraryToPage({
+  libraryOpen = true,
+  libraryRect = { left: 0, right: 418, width: 418 },
+  pageRect = { left: 658, right: 1400, width: 742 },
+  panelRect = { left: 410, right: 650, width: 240 },
+  panelHidden = false,
+  panelOnRight = false,
+  panelsBeside = true,
+  zenRightSide = false,
+} = {}) {
+  const rootAttrs = new Map();
+  if (panelsBeside) rootAttrs.set("lume-panels-beside", "true");
+  if (zenRightSide) rootAttrs.set("zen-right-side", "true");
+
+  const root = {
+    hasAttribute: (name) => rootAttrs.has(name),
+    getAttribute: (name) => (rootAttrs.has(name) ? rootAttrs.get(name) : null),
+  };
+
+  const panel = {
+    hidden: panelHidden,
+    hasAttribute: (name) => name === "sidebar-positionend" && panelOnRight,
+    getBoundingClientRect: () => panelRect,
+  };
+
+  const page = {
+    getBoundingClientRect: () => pageRect,
+  };
+
+  const byId = new Map([
+    ["zen-appcontent-wrapper", page],
+    ["sidebar-box", panel],
+  ]);
+
+  const setStyleCalls = [];
+  const library = {
+    hasAttribute: (name) => name === "open" && libraryOpen,
+    getBoundingClientRect: () => libraryRect,
+  };
+
+  const code = [
+    extractFunction(librarySrc, "fitLibraryToPage"),
+    "fitLibraryToPage(library);",
+  ].join("\n");
+
+  runInVm(code, {
+    library,
+    root,
+    document: { getElementById: (id) => byId.get(id) || null },
+    setStyle: (el, name, value) => setStyleCalls.push([el, name, value]),
+    setTimeout: (fn, ms) => {
+      if (ms === 0) fn();
+    },
+  });
+
+  return { library, setStyleCalls };
+}
+
+describe("fitLibraryToPage sidebar panel clearance", () => {
+  test("compact mode on left measures overlap against open beside panel", () => {
+    const { library, setStyleCalls } = runFitLibraryToPage({
+      libraryRect: { left: 0, right: 418, width: 418 },
+      panelRect: { left: 410, right: 650, width: 240 },
+      pageRect: { left: 658, right: 1400, width: 742 },
+      panelsBeside: true,
+      panelHidden: false,
+      panelOnRight: false,
+      zenRightSide: false,
+    });
+    assert.deepEqual(setStyleCalls, [[library, "--lume-lib-page-overlap", "8px"]]);
+  });
+
+  test("pinned sidebar on left clears overlap when beside panel edge meets Library", () => {
+    const { library, setStyleCalls } = runFitLibraryToPage({
+      libraryRect: { left: 0, right: 418, width: 418 },
+      panelRect: { left: 418, right: 658, width: 240 },
+      pageRect: { left: 666, right: 1400, width: 734 },
+      panelsBeside: true,
+      panelHidden: false,
+      panelOnRight: false,
+      zenRightSide: false,
+    });
+    assert.deepEqual(setStyleCalls, [[library, "--lume-lib-page-overlap", null]]);
+  });
+
+  test("compact mode on right measures overlap against open beside panel on right", () => {
+    const { library, setStyleCalls } = runFitLibraryToPage({
+      libraryRect: { left: 982, right: 1400, width: 418 },
+      panelRect: { left: 750, right: 990, width: 240 },
+      pageRect: { left: 0, right: 742, width: 742 },
+      panelsBeside: true,
+      panelHidden: false,
+      panelOnRight: true,
+      zenRightSide: true,
+    });
+    assert.deepEqual(setStyleCalls, [[library, "--lume-lib-page-overlap", "8px"]]);
+  });
+
+  test("ignores panel when on opposite side, hidden, or lume-panels-beside is off", () => {
+    const oppositeSide = runFitLibraryToPage({
+      libraryRect: { left: 0, right: 418, width: 418 },
+      panelRect: { left: 410, right: 650, width: 240 },
+      pageRect: { left: 414, right: 1400, width: 986 },
+      panelsBeside: true,
+      panelHidden: false,
+      panelOnRight: true,
+      zenRightSide: false,
+    });
+    assert.deepEqual(oppositeSide.setStyleCalls, [[oppositeSide.library, "--lume-lib-page-overlap", "4px"]]);
+
+    const hidden = runFitLibraryToPage({
+      libraryRect: { left: 0, right: 418, width: 418 },
+      panelRect: { left: 410, right: 650, width: 240 },
+      pageRect: { left: 412, right: 1400, width: 988 },
+      panelsBeside: true,
+      panelHidden: true,
+      panelOnRight: false,
+      zenRightSide: false,
+    });
+    assert.deepEqual(hidden.setStyleCalls, [[hidden.library, "--lume-lib-page-overlap", "6px"]]);
+
+    const besideOff = runFitLibraryToPage({
+      libraryRect: { left: 0, right: 418, width: 418 },
+      panelRect: { left: 410, right: 650, width: 240 },
+      pageRect: { left: 413, right: 1400, width: 987 },
+      panelsBeside: false,
+      panelHidden: false,
+      panelOnRight: false,
+      zenRightSide: false,
+    });
+    assert.deepEqual(besideOff.setStyleCalls, [[besideOff.library, "--lume-lib-page-overlap", "5px"]]);
+  });
+
+  test("does not touch overlap style when Library is closed", () => {
+    const { setStyleCalls } = runFitLibraryToPage({
+      libraryOpen: false,
+    });
+    assert.deepEqual(setStyleCalls, []);
   });
 });

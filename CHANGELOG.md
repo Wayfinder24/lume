@@ -30,7 +30,9 @@ Every release of Lume, newest first. The format follows
 
 - Sidebar panels placed beside the page (`lume.sidebar-panels.beside`) and
   their resize splitter now follow Zen's page slide when the Library opens,
-  instead of staying in place over the Library.
+  instead of staying in place over the Library. The Library also measures its
+  edge clearance against an open beside-the-page panel so it stays clear in
+  compact mode.
 
 ### Security
 
