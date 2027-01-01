@@ -65,7 +65,6 @@ Almost everything below can be tuned or turned off individually in **Lume Settin
 - **Splits & navigation** — per-pane address bars in split view, drop cards when dragging a tab onto the page to split it, Lume's find-in-page bar, and Dia's swipe back/forward arrow.
 - **PDF viewer** — a quieter, Dia-styled toolbar and sidebar for PDFs.
 
-<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/pdf-view.webp" width="800" alt="A PDF open in Lume's quieter Dia-styled PDF viewer"></p>
 
 ### Media & Multiview
 - **Music player card** — compact now-playing card tinted by the media's artwork (optional YouTube channel picture, emoji stripping, and persistence when popping out to PiP).
