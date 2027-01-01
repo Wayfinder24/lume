@@ -26,6 +26,12 @@ Every release of Lume, newest first. The format follows
 - Aligned the changelog archive cut at `v2.124.4` by moving untagged
   `2.123.0`–`2.124.3` entries to `docs/CHANGELOG-2.x.md`.
 
+### Fixed
+
+- Sidebar panels placed beside the page (`lume.sidebar-panels.beside`) and
+  their resize splitter now follow Zen's page slide when the Library opens,
+  instead of staying in place over the Library.
+
 ### Security
 
 - `cleanSvg()` now also strips SMIL animation elements (`animate`,
