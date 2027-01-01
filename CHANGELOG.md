@@ -20,7 +20,7 @@ Every release of Lume, newest first. The format follows
 
 - Replaced legacy Zia-era screenshots on `readme-images` with fresh Lume
   captures (live `nemini.ai` hero plus 6 feature screenshots) and added them to
-  `README.md`.
+  `README.md`, except the PDF viewer's.
 - Moved the AI disclosure and a thank-you/credits section for Zia near the top
   of `README.md`.
 - Aligned the changelog archive cut at `v2.124.4` by moving untagged
