@@ -8,9 +8,17 @@ A [Sine](https://github.com/CosmoCreeper/Sine) mod for Zen Browser: Zia's Dia-in
 [![Build check](https://github.com/Wayfinder24/lume/actions/workflows/build-check.yml/badge.svg)](https://github.com/Wayfinder24/lume/actions/workflows/build-check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Install](#install) · [Features](#features) · [Container Rim](#container-rim) · [The sleeper](#the-sleeper) · [Settings](#settings) · [Good to know](#good-to-know) · [Credits](#credits) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+[Thanks](#thank-you) · [Install](#install) · [Features](#features) · [Container Rim](#container-rim) · [The sleeper](#the-sleeper) · [Settings](#settings) · [Good to know](#good-to-know) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
-<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/hero.webp" width="800" alt="Zen with Lume: nemini.ai with the toolbar in the page's own near-black, and a sidebar with four essentials, tabs marked in their containers' colours and two tabs asleep"></p>
+> **AI disclosure:** AI was used to assist in creating this mod, including its code, tests, and documentation.
+
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/hero.webp" width="800" alt="Zen with Lume: nemini.ai with the toolbar in the page's own near-black, coloured folders, essentials with a split tile, a music player card at the bottom left, and sleeping tabs dimmed"></p>
+
+## Thank you
+
+A huge thank you to **z1n-k** for creating [Zia](https://github.com/z1n-k/zia) (MIT). The Dia-inspired look, the settings page, and most of what you see in Lume exist because of Zia — Lume simply builds on top of that foundation and folds in Container Rim and the tab sleeper.
+
+Thanks as well to the other projects and authors Lume includes or adapts: **Tidy Downloads** (Bxthesda & Zylaah, **not MIT** — included with permission; see [tidy-downloads/NOTICE.md](tidy-downloads/NOTICE.md)), **Libraries.dev** (`thinking-orbs`, `voice-glow`, `metal-fx` by Jakub Antalik, MIT), **Paper Shaders** (Paper Design, Inc., Apache-2.0 — shaders vendored inside `welcome/metal.js`), **PiP Tuck Away** (Apostol Apostolov, MIT), and **Tabler Icons** (Paweł Kuna, MIT). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full notices and license texts.
 
 ## Install
 
@@ -48,15 +56,27 @@ Almost everything below can be tuned or turned off individually in **Lume Settin
 - **5,166 icons** — searchable Tabler icon picker for folders and spaces, plus custom SVG support and an opt-in local model that names new folders and picks their icons.
 - **Sidebar panels & Library** — styled **Bookmarks**, **History**, and **Synced Tabs** panels positioned full-height beside the page, Lume's redesigned **Library**, and frosted compact mode.
 
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/sidebar-panels.webp" width="800" alt="Bookmarks sidebar panel styled full-height beside nemini.ai in Lume's look"></p>
+
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/icon-picker.webp" width="560" alt="Lume's searchable Tabler icon picker open on the GitHub folder"></p>
+
 ### Address Bar, Page & Splits
 - **Dia-style address bar** — clean top or bottom address bar with a blurred, optionally site-coloured pop-up, built-in address bar commands, domain/title display or full URL, and centred layout options.
 - **Splits & navigation** — per-pane address bars in split view, drop cards when dragging a tab onto the page to split it, Lume's find-in-page bar, and Dia's swipe back/forward arrow.
 - **PDF viewer** — a quieter, Dia-styled toolbar and sidebar for PDFs.
 
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/pdf-view.webp" width="800" alt="A PDF open in Lume's quieter Dia-styled PDF viewer"></p>
+
 ### Media & Multiview
 - **Music player card** — compact now-playing card tinted by the media's artwork (optional YouTube channel picture, emoji stripping, and persistence when popping out to PiP).
 - **Picture-in-picture** — Dia-style controls and edge tuck-away (drag against a screen edge or right-click to tuck; peek or nudge on hover).
 - **Multiview** — right-click a video, page, or tab and choose **Add to Multiview** to grid up to four videos or live streams (YouTube, Twitch, Kick, Vimeo, Dailymotion, or direct video files) in one tab.
+
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/music-card.webp" width="800" alt="The now-playing music player card at the bottom of the sidebar with sound bars on the playing tab"></p>
+
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/pip-controls.webp" width="800" alt="A picture-in-picture video popped out in the corner with Lume's controls showing"></p>
+
+<p><img src="https://raw.githubusercontent.com/Wayfinder24/lume/readme-images/multiview-wall.webp" width="800" alt="Multiview tiling four videos in a single tab"></p>
 
 ### AI Download Renaming & Welcome Tour
 - **Rename downloads with AI** (off by default) — renames finished downloads with an undo card using **Mistral AI, OpenAI, Anthropic, Google Gemini, local Ollama, OpenRouter, or any OpenAI-compatible endpoint**, with API keys kept in Firefox's Password Manager.
@@ -177,10 +197,6 @@ Lume follows your system's reduced motion setting. To let Zen animate anyway, ad
 
 </details>
 
-## Credits
+## License
 
-Lume — including the built-in tab sleeper ported from [zen-tab-sleeper](https://github.com/Wayfinder24/zen-tab-sleeper) — is MIT-licensed. See [LICENSE](LICENSE).
-
-Lume is built on [Zia](https://github.com/z1n-k/zia) by z1n-k (MIT), and includes or adapts work from **Tidy Downloads** (Bxthesda & Zylaah, **not MIT** — included with permission; see [tidy-downloads/NOTICE.md](tidy-downloads/NOTICE.md)), **Libraries.dev** (`thinking-orbs`, `voice-glow`, `metal-fx` by Jakub Antalik, MIT), **Paper Shaders** (Paper Design, Inc., Apache-2.0 — shaders vendored inside `welcome/metal.js`), **PiP Tuck Away** (Apostol Apostolov, MIT), and **Tabler Icons** (Paweł Kuna, MIT). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full notices and license texts.
-
-> **AI disclosure:** AI was used to assist in creating this mod, including its code, tests, and documentation.
+Lume — including the built-in tab sleeper ported from [zen-tab-sleeper](https://github.com/Wayfinder24/zen-tab-sleeper) — is MIT-licensed. See [LICENSE](LICENSE). `tidy-downloads/` is included with permission and is not covered by MIT (see [tidy-downloads/NOTICE.md](tidy-downloads/NOTICE.md)). Full third-party notices and license texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
