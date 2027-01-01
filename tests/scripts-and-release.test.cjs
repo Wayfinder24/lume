@@ -37,18 +37,17 @@ const FIXTURE_THEME = JSON.stringify(
   2
 ) + "\n";
 
-function withFixture({ changelog = FIXTURE_CHANGELOG, theme = FIXTURE_THEME } = {}, fn) {
+const PASSING_TEST = 'const { test } = require("node:test"); test("ok", () => {});\n';
+const FAILING_TEST = 'const { test } = require("node:test"); test("bad", () => { throw new Error("bad"); });\n';
+
+function withFixture({ changelog = FIXTURE_CHANGELOG, theme = FIXTURE_THEME, innerTest = PASSING_TEST } = {}, fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lume-release-test-"));
   try {
     fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
     fs.mkdirSync(path.join(dir, "tests"), { recursive: true });
     fs.writeFileSync(path.join(dir, "scripts", "release.sh"), releaseScript, { encoding: "utf8", mode: 0o755 });
     fs.writeFileSync(path.join(dir, "scripts", "build.sh"), "#!/bin/sh\nexit 0\n", { encoding: "utf8", mode: 0o755 });
-    fs.writeFileSync(
-      path.join(dir, "tests", "stub.test.cjs"),
-      'const { test } = require("node:test"); test("ok", () => {});\n',
-      "utf8"
-    );
+    fs.writeFileSync(path.join(dir, "tests", "stub.test.cjs"), innerTest, "utf8");
     fs.writeFileSync(path.join(dir, "CHANGELOG.md"), changelog, "utf8");
     fs.writeFileSync(path.join(dir, "theme.json"), theme, "utf8");
     fn(dir);
@@ -57,8 +56,12 @@ function withFixture({ changelog = FIXTURE_CHANGELOG, theme = FIXTURE_THEME } = 
   }
 }
 
+// (node --test does nothing, and passes, when it finds it's inside another
+// test run: without this variable the script's own test step really runs)
 function runRelease(dir, version) {
-  return spawnSync(sh, ["scripts/release.sh", version], { cwd: dir, encoding: "utf8" });
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  return spawnSync(sh, ["scripts/release.sh", version], { cwd: dir, encoding: "utf8", env });
 }
 
 describe("scripts/release.sh", () => {
@@ -75,6 +78,14 @@ describe("scripts/release.sh", () => {
       assert.match(ch, /^## \[Unreleased\]\r?\n\r?\n## \[3\.1\.2\] — \d{4}-\d{2}-\d{2}\r?\n/m);
       assert.match(ch, /^\[Unreleased\]: https:\/\/github\.com\/Wayfinder24\/lume\/compare\/v3\.1\.2\.\.\.HEAD$/m);
       assert.match(ch, /^\[3\.1\.2\]: https:\/\/github\.com\/Wayfinder24\/lume\/compare\/v3\.1\.1\.\.\.v3\.1\.2$/m);
+    });
+  });
+
+  test("fails when the tests fail", () => {
+    withFixture({ innerTest: FAILING_TEST }, (dir) => {
+      const res = runRelease(dir, "3.1.2");
+      assert.notEqual(res.status, 0);
+      assert.doesNotMatch(res.stdout, /Lume 3\.1\.2, updated/);
     });
   });
 
