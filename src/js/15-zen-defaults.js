@@ -99,6 +99,13 @@
     set("lume.folders.lume-look", true);
     set("lume.split.pane-bars", true);
     set("lume.glass", false);
+    // (only the stylesheet reads these, or reads them too, and there an unset setting is off:
+    // they were off in a new install, though shown as on)
+    set("lume.cards.blur", true);
+    set("lume.essentials.lume-width", true);
+    set("lume.folders.bounce", true);
+    set("lume.compact.sidebar-blur", true);
+    set("lume.urlbar.pop-up-blur", true);
     // 2.95.11's "Zen's own address bar" is now "Lume's address bar", the other
     // way round, as the other options are: anyone who'd turned Zen's on
     // keeps it

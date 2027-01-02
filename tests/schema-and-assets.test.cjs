@@ -75,6 +75,27 @@ describe("preferences.json schema and cross-file parity", () => {
     }
   });
 
+  // (a stylesheet reads an unset setting as off: -moz-pref() knows nothing of preferences.json)
+  test("default-on settings read by a stylesheet are set to on at startup", () => {
+    const css = fs
+      .readdirSync(path.join(ROOT, "src", "css"))
+      .map((file) => readRepoFile("src", "css", file))
+      .join("\n");
+    const read = new Set([...css.matchAll(/-moz-pref\("([^"]+)"\)/g)].map((match) => match[1]));
+    const defaults = readRepoFile("src", "js", "15-zen-defaults.js");
+    const options = readRepoFile("src", "js", "18-options.js");
+    const onAtStart = new Set([
+      ...[...defaults.matchAll(/\bset\("([^"]+)", true\)/g)].map((match) => match[1]),
+      ...extractSection(options, "const LUME_OPTIONS = [", "];").match(/lume\.[\w.-]+/g),
+      ...[...extractSection(options, "const FEATURES = [", "];").matchAll(/"([^"]+)"/g)].map((match) => `lume.features.${match[1]}`),
+    ]);
+    for (const { property, type, defaultValue } of settings) {
+      if (type === "checkbox" && defaultValue && read.has(property)) {
+        assert.ok(onAtStart.has(property), `${property} is on in preferences.json, but unset in a new install`);
+      }
+    }
+  });
+
   test("LumeApiKeys NAMES in actors/LumeApiKeys.sys.mjs exist in preferences.json", () => {
     const actorSrc = readRepoFile("actors", "LumeApiKeys.sys.mjs");
     const block = extractSection(actorSrc, "const NAMES = {", "};");
