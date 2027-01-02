@@ -6,6 +6,12 @@ Every release of Lume, newest first. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- Waiting AI API keys are removed from Sine's settings stylesheet in each chrome
+  window (`style#theme-Lume-style`), including a key that contains `}` or `;`,
+  while the key stays in its setting until Password Manager can take it.
+
 ## [3.1.3] — 2027-01-01
 
 ### Added
