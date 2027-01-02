@@ -1905,9 +1905,10 @@
     function toggleWhitelist(hostname) {
       const match = findWhitelistMatch(hostname);
       if (match?.isWildcard) return;
-      Services.prefs.setStringPref(
+      saveChosenSites(
         PREF + "whitelist",
-        updateWhitelistString(stringPref("whitelist"), hostname, match ? "remove" : "add")
+        updateWhitelistString(stringPref("whitelist"), hostname, match ? "remove" : "add"),
+        { adding: !match }
       );
       whitelistCache = null;
     }

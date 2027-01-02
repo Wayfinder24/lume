@@ -157,7 +157,7 @@
     );
   }
 
-  // the saved pictures, listed once; past PICTURES_KEPT, the oldest go
+  // the saved pictures, listed once
   async function readPictureList() {
     if (!historyKept()) {
       await forgetPictures();
@@ -172,10 +172,16 @@
     for (const file of files) {
       pictureFiles.add(PathUtils.filename(file));
     }
+    await trimPictures(files);
+  }
+
+  // past PICTURES_KEPT, the oldest go (one that's gone already, trimmed by another window, counts as oldest)
+  async function trimPictures(files) {
     if (files.length <= PICTURES_KEPT) {
       return;
     }
-    const dated = await Promise.all(files.map(async (file) => [file, (await IOUtils.stat(file)).lastModified]));
+    const age = (file) => IOUtils.stat(file).then((info) => info.lastModified, () => 0);
+    const dated = await Promise.all(files.map(async (file) => [file, await age(file)]));
     dated.sort((x, y) => x[1] - y[1]);
     for (const [file] of dated.slice(0, files.length - PICTURES_KEPT)) {
       pictureFiles.delete(PathUtils.filename(file));
@@ -207,6 +213,9 @@
     }
     pictureFiles.add(name);
     forgetPicture(name);
+    if (pictureFiles.size > PICTURES_KEPT) {
+      await trimPictures((await IOUtils.getChildren(PICTURE_DIR, { ignoreAbsent: true })).filter((file) => file.endsWith(".webp")));
+    }
   }
 
   // A held picture's memory is freed as it's dropped, not whenever it's collected.

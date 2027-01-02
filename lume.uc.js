@@ -86,7 +86,19 @@
     const on = (name, fallback) => Services.prefs.getBoolPref(name, fallback);
     return on(HISTORY_KEPT_PREF, true) && !(on(CLEAR_ON_CLOSE_PREF, false) && on(CLEAR_HISTORY_ON_CLOSE_PREF, true));
   }
-  const visitsKept = () => !window.PrivateBrowsingUtils?.isWindowPrivate(window) && historyKept();
+  const inPrivateWindow = () => !!window.PrivateBrowsingUtils?.isWindowPrivate(window);
+  const visitsKept = () => !inPrivateWindow() && historyKept();
+
+  // A setting that lists sites you chose by hand (the sleeper's whitelist, toolbar colours).
+  // Kept whatever happens to the history, but a private window never adds a site to one: it
+  // would outlive the window in prefs.js. Taking a site out is saved from there too.
+  function saveChosenSites(pref, value, { adding }) {
+    if (adding && inPrivateWindow()) {
+      return false;
+    }
+    Services.prefs.setStringPref(pref, value);
+    return true;
+  }
 
   // The history cleared, all of it or the last hour or one site: Lume doesn't note when a
   // page was seen, so what it saved goes altogether (it's saved again as you browse).
@@ -1008,19 +1020,20 @@
   let manualColors = null;
   let colorPick = null;
 
-  function loadManualColors() {
-    if (manualColors) {
-      return manualColors;
-    }
-    manualColors = {};
+  function readManualColors() {
     try {
       const saved = JSON.parse(Services.prefs.getStringPref(MANUAL_COLORS_PREF, "{}"));
       if (saved && typeof saved === "object") {
-        manualColors = saved;
+        return saved;
       }
     } catch (err) {
       noteError("toolbar colour: load", err);
     }
+    return {};
+  }
+
+  function loadManualColors() {
+    manualColors ??= readManualColors();
     return manualColors;
   }
 
@@ -1036,14 +1049,18 @@
     if (!host) {
       return;
     }
-    const colors = loadManualColors();
-    if (rgb) {
-      colors[host] = rgb.slice(0, 3).join(",");
-    } else {
-      delete colors[host];
+    // (the saved ones are changed as they are, not written over with this window's: a
+    // private window's own last until it closes, and aren't for saving)
+    const saved = readManualColors();
+    for (const colors of [loadManualColors(), saved]) {
+      if (rgb) {
+        colors[host] = rgb.slice(0, 3).join(",");
+      } else {
+        delete colors[host];
+      }
     }
     try {
-      Services.prefs.setStringPref(MANUAL_COLORS_PREF, JSON.stringify(colors));
+      saveChosenSites(MANUAL_COLORS_PREF, JSON.stringify(saved), { adding: !!rgb });
     } catch (err) {
       noteError("toolbar colour: save", err);
     }
@@ -7049,6 +7066,13 @@
     set("lume.folders.lume-look", true);
     set("lume.split.pane-bars", true);
     set("lume.glass", false);
+    // (only the stylesheet reads these, or reads them too, and there an unset setting is off:
+    // they were off in a new install, though shown as on)
+    set("lume.cards.blur", true);
+    set("lume.essentials.lume-width", true);
+    set("lume.folders.bounce", true);
+    set("lume.compact.sidebar-blur", true);
+    set("lume.urlbar.pop-up-blur", true);
     // 2.95.11's "Zen's own address bar" is now "Lume's address bar", the other
     // way round, as the other options are: anyone who'd turned Zen's on
     // keeps it
@@ -11984,7 +12008,7 @@
     );
   }
 
-  // the saved pictures, listed once; past PICTURES_KEPT, the oldest go
+  // the saved pictures, listed once
   async function readPictureList() {
     if (!historyKept()) {
       await forgetPictures();
@@ -11999,10 +12023,16 @@
     for (const file of files) {
       pictureFiles.add(PathUtils.filename(file));
     }
+    await trimPictures(files);
+  }
+
+  // past PICTURES_KEPT, the oldest go (one that's gone already, trimmed by another window, counts as oldest)
+  async function trimPictures(files) {
     if (files.length <= PICTURES_KEPT) {
       return;
     }
-    const dated = await Promise.all(files.map(async (file) => [file, (await IOUtils.stat(file)).lastModified]));
+    const age = (file) => IOUtils.stat(file).then((info) => info.lastModified, () => 0);
+    const dated = await Promise.all(files.map(async (file) => [file, await age(file)]));
     dated.sort((x, y) => x[1] - y[1]);
     for (const [file] of dated.slice(0, files.length - PICTURES_KEPT)) {
       pictureFiles.delete(PathUtils.filename(file));
@@ -12034,6 +12064,9 @@
     }
     pictureFiles.add(name);
     forgetPicture(name);
+    if (pictureFiles.size > PICTURES_KEPT) {
+      await trimPictures((await IOUtils.getChildren(PICTURE_DIR, { ignoreAbsent: true })).filter((file) => file.endsWith(".webp")));
+    }
   }
 
   // A held picture's memory is freed as it's dropped, not whenever it's collected.
@@ -26169,9 +26202,10 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     function toggleWhitelist(hostname) {
       const match = findWhitelistMatch(hostname);
       if (match?.isWildcard) return;
-      Services.prefs.setStringPref(
+      saveChosenSites(
         PREF + "whitelist",
-        updateWhitelistString(stringPref("whitelist"), hostname, match ? "remove" : "add")
+        updateWhitelistString(stringPref("whitelist"), hostname, match ? "remove" : "add"),
+        { adding: !match }
       );
       whitelistCache = null;
     }
@@ -26212,10 +26246,11 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
     const protectable = () => contextTabs().filter((tab) => !tabSleeper.isPlaceholderOrGlance(tab));
 
     // What the whitelist item does for those tabs' sites: adds the ones not covered yet or,
-    // with none left to add, takes out the ones listed by name.
+    // with none left to add, takes out the ones listed by name. A private window's sites
+    // aren't saved (saveChosenSites: 00-core), so there it only takes out.
     const whitelistChange = (windows) => {
       const sites = [...new Set(contextTabs().map((tab) => tabSleeper.hostnameOf(tab, windows)).filter(Boolean))];
-      const add = sites.filter((site) => !tabSleeper.whitelistMatch(site));
+      const add = inPrivateWindow() ? [] : sites.filter((site) => !tabSleeper.whitelistMatch(site));
       const remove = sites.filter((site) => tabSleeper.whitelistMatch(site)?.isWildcard === false);
       return { sites, add, remove };
     };
@@ -26230,7 +26265,8 @@ function lumeGlow(container, { dark = true, cornerShape = "" } = {}) {
       if (remove.length) {
         return `Remove ${named(remove)} from Whitelist`;
       }
-      return `Whitelisted by ${tabSleeper.whitelistMatch(sites[0]).raw}`;
+      const match = sites.map((site) => tabSleeper.whitelistMatch(site)).find(Boolean);
+      return match ? `Whitelisted by ${match.raw}` : "Whitelist Domain (not in a private window)";
     };
 
     const updateLabel = () => {

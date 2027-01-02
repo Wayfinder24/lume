@@ -15,10 +15,11 @@
     const protectable = () => contextTabs().filter((tab) => !tabSleeper.isPlaceholderOrGlance(tab));
 
     // What the whitelist item does for those tabs' sites: adds the ones not covered yet or,
-    // with none left to add, takes out the ones listed by name.
+    // with none left to add, takes out the ones listed by name. A private window's sites
+    // aren't saved (saveChosenSites: 00-core), so there it only takes out.
     const whitelistChange = (windows) => {
       const sites = [...new Set(contextTabs().map((tab) => tabSleeper.hostnameOf(tab, windows)).filter(Boolean))];
-      const add = sites.filter((site) => !tabSleeper.whitelistMatch(site));
+      const add = inPrivateWindow() ? [] : sites.filter((site) => !tabSleeper.whitelistMatch(site));
       const remove = sites.filter((site) => tabSleeper.whitelistMatch(site)?.isWildcard === false);
       return { sites, add, remove };
     };
@@ -33,7 +34,8 @@
       if (remove.length) {
         return `Remove ${named(remove)} from Whitelist`;
       }
-      return `Whitelisted by ${tabSleeper.whitelistMatch(sites[0]).raw}`;
+      const match = sites.map((site) => tabSleeper.whitelistMatch(site)).find(Boolean);
+      return match ? `Whitelisted by ${match.raw}` : "Whitelist Domain (not in a private window)";
     };
 
     const updateLabel = () => {

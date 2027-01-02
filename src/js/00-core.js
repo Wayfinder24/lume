@@ -78,7 +78,19 @@
     const on = (name, fallback) => Services.prefs.getBoolPref(name, fallback);
     return on(HISTORY_KEPT_PREF, true) && !(on(CLEAR_ON_CLOSE_PREF, false) && on(CLEAR_HISTORY_ON_CLOSE_PREF, true));
   }
-  const visitsKept = () => !window.PrivateBrowsingUtils?.isWindowPrivate(window) && historyKept();
+  const inPrivateWindow = () => !!window.PrivateBrowsingUtils?.isWindowPrivate(window);
+  const visitsKept = () => !inPrivateWindow() && historyKept();
+
+  // A setting that lists sites you chose by hand (the sleeper's whitelist, toolbar colours).
+  // Kept whatever happens to the history, but a private window never adds a site to one: it
+  // would outlive the window in prefs.js. Taking a site out is saved from there too.
+  function saveChosenSites(pref, value, { adding }) {
+    if (adding && inPrivateWindow()) {
+      return false;
+    }
+    Services.prefs.setStringPref(pref, value);
+    return true;
+  }
 
   // The history cleared, all of it or the last hour or one site: Lume doesn't note when a
   // page was seen, so what it saved goes altogether (it's saved again as you browse).
