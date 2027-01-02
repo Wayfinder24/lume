@@ -205,6 +205,7 @@ describe("LumeApiKeys", () => {
     return {
       api: ctx.LumeApiKeys,
       moveKeys: ctx.moveKeys,
+      keepKeysOutOfCss: ctx.keepKeysOutOfCss,
       prefs,
       logins,
       notices,
@@ -258,5 +259,30 @@ describe("LumeApiKeys", () => {
     // Locked again without waiting pref returns null when ask is false
     setLoggedIn(false);
     assert.equal(await api.read(prop, { ask: false }), null);
+  });
+
+  test("a waiting key is taken out of a window's CSS as Sine adds it, and left in its setting", async () => {
+    const { keepKeysOutOfCss, moveKeys, prefs } = makeApiKeys({ isLoggedIn: false });
+    const prop = "extensions.downloads.openai_api_key";
+    prefs.set(prop, "sk-waiting");
+    const sheet = (vars) => ({
+      cssRules: [{ style: { getPropertyValue: (name) => vars[name] ?? "" } }, {}],
+    });
+    const withKey = () => sheet({ "--extensions-downloads-openai_api_key": "sk-waiting" });
+    const other = sheet({ "--another-mod": "1" });
+    let changed;
+    const doc = { readyState: "complete", body: {}, adoptedStyleSheets: [withKey(), other] };
+    keepKeysOutOfCss({
+      document: doc,
+      MutationObserver: function MutationObserver(fn) {
+        this.observe = () => { changed = fn; };
+      },
+    });
+    assert.deepEqual([...doc.adoptedStyleSheets], [other]);
+    doc.adoptedStyleSheets.push(withKey());
+    changed();
+    assert.deepEqual([...doc.adoptedStyleSheets], [other]);
+    await moveKeys();
+    assert.equal(prefs.get(prop), "sk-waiting");
   });
 });

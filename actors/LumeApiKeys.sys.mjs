@@ -2,7 +2,8 @@
 // As settings, Sine wrote them into the CSS of every window, beside prefs.js where anything
 // can read them. A key found in its old setting (from before, from about:config, from the
 // Tidy Downloads mod) is moved here, and the setting left empty.
-// With a primary password set and not typed yet, a key waits in its setting till it is.
+// With a primary password set and not typed yet, a key waits in its setting till it is (its
+// only copy, so it's never cleared before it's stored). It's kept out of the CSS meanwhile.
 // A module, so the keys are moved once, not once by each window.
 // Used by: 28l-tidy-downloads.js and, through its window.lumeApiKeys, tidy-downloads/.
 
@@ -80,6 +81,36 @@ async function moveKeys() {
   }
 }
 
+// Sine gives every chrome document a stylesheet with Lume's text settings as variables, which
+// nothing uses. One with a key in it goes, whole: a key with a } in it ends the variable, and
+// the rest is read as CSS.
+const CSS_NAMES = Object.keys(NAMES).map((property) => `--${property.replaceAll(".", "-")}`);
+function hideKeysFromCss(doc) {
+  const sheets = [...doc.adoptedStyleSheets];
+  const kept = sheets.filter((sheet) => ![...sheet.cssRules].some((rule) => CSS_NAMES.some((name) => rule.style?.getPropertyValue(name))));
+  if (kept.length < sheets.length) {
+    doc.adoptedStyleSheets = kept;
+  }
+}
+
+// (Sine adds an element to the body just before the stylesheet, in the same go: told of that,
+// this runs before anything's drawn)
+function keepKeysOutOfCss(win) {
+  const doc = win.document;
+  const start = () => {
+    if (!doc.body) {
+      return;
+    }
+    hideKeysFromCss(doc);
+    new win.MutationObserver(() => hideKeysFromCss(doc)).observe(doc.body, { childList: true });
+  };
+  if (doc.readyState === "loading") {
+    doc.addEventListener("DOMContentLoaded", start, { once: true });
+  } else {
+    start();
+  }
+}
+
 const moveSoon = () => inTurn(moveKeys).catch((err) => console.error("[Lume] Couldn't move an API key:", err));
 const tell = (property) => Services.obs.notifyObservers(null, LumeApiKeys.CHANGED, property);
 
@@ -108,6 +139,15 @@ export const LumeApiKeys = {
       return;
     }
     started = true;
+    // (the windows open already, then each chrome document as it's made, as Sine does)
+    for (const win of Services.wm.getEnumerator(null)) {
+      keepKeysOutOfCss(win);
+    }
+    Services.obs.addObserver((win) => {
+      if (win?.location?.href.startsWith("chrome://")) {
+        keepKeysOutOfCss(win);
+      }
+    }, "chrome-document-global-created");
     Services.prefs.addObserver(PREFIX, (_subject, _topic, property) => {
       if (this.handles(property) && !clearing) {
         moveSoon();
