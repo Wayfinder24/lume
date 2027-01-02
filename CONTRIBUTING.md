@@ -42,7 +42,7 @@ Thanks for helping improve Lume. Keep changes focused, preserve the mod's style,
 ## Changelog & release workflow
 
 1. Add user-facing changes under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
-2. **Never bump `theme.json`'s `updatedAt` without cutting a new `version`.** Sine checks `updatedAt` to decide whether to update, so silent bumps desynchronize installed mods from release tags.
+2. **Never bump `theme.json`'s `updatedAt` without cutting a new `version`.** Sine checks `updatedAt` to decide whether to update, so silent bumps desynchronize installed mods from release tags. If you're contributing, leave both `updatedAt` and `version` as they are in your PR: the maintainer decides on the bump and the release after reviewing it.
 3. To prepare a release (on a release branch/PR, using Git Bash/WSL on Windows):
    ```sh
    scripts/release.sh X.Y.Z
