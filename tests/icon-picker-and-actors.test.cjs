@@ -285,4 +285,96 @@ describe("LumeApiKeys", () => {
     await moveKeys();
     assert.equal(prefs.get(prop), "sk-waiting");
   });
+
+  test("a waiting key is stripped from Sine's head stylesheet, including a key with a }", async () => {
+    const { keepKeysOutOfCss, prefs } = makeApiKeys({ isLoggedIn: false });
+    const prop = "extensions.downloads.openai_api_key";
+    const cssName = "--extensions-downloads-openai_api_key";
+    prefs.set(prop, "sk-wait}ing");
+
+    const parseRules = (css) => {
+      const rules = [];
+      const re = /([^{}]+)\{([^{}]*)\}/g;
+      let match;
+      while ((match = re.exec(css))) {
+        const props = new Map();
+        for (const part of match[2].split(";")) {
+          const colon = part.indexOf(":");
+          if (colon < 0) continue;
+          const name = part.slice(0, colon).trim();
+          const value = part.slice(colon + 1).trim();
+          if (name) props.set(name, value);
+        }
+        const selector = match[1].trim();
+        const rule = {
+          style: {
+            getPropertyValue: (name) => props.get(name) ?? "",
+            removeProperty: (name) => { props.delete(name); },
+          },
+        };
+        Object.defineProperty(rule, "cssText", {
+          get() {
+            const body = [...props].map(([name, value]) => `${name}: ${value};`).join(" ");
+            return `${selector} { ${body} }`.replace(" {  }", " { }");
+          },
+        });
+        rules.push(rule);
+      }
+      return rules;
+    };
+
+    const makeStyle = (doc) => {
+      const el = {
+        localName: "style",
+        tagName: "style",
+        className: "sine-theme-styles",
+        parentNode: null,
+        sheet: null,
+      };
+      Object.defineProperty(el, "textContent", {
+        get() { return el._text || ""; },
+        set(value) {
+          el._text = String(value);
+          el.sheet = { ownerNode: el, cssRules: parseRules(el._text) };
+          doc.styleSheets = doc.head.children.map((child) => child.sheet).filter(Boolean);
+        },
+      });
+      return el;
+    };
+
+    const head = { children: [], append(child) { child.parentNode = head; head.children.push(child); } };
+    const body = {};
+    const doc = {
+      readyState: "complete",
+      head,
+      body,
+      adoptedStyleSheets: [],
+      styleSheets: [],
+    };
+    const style = makeStyle(doc);
+    head.append(style);
+    style.textContent = `:root {\n  --lume-sleeper-active-timeout: 30;\n  ${cssName}: sk-wait}ing;\n  --lume-sleeper-background-timeout: 10;\n}`;
+
+    const observed = [];
+    keepKeysOutOfCss({
+      document: doc,
+      MutationObserver: function MutationObserver(fn) {
+        this.observe = (target) => { observed.push({ target, fn }); };
+      },
+    });
+
+    assert.equal(style.textContent.includes("sk-wait"), false);
+    assert.equal(style.textContent.includes(cssName), false);
+    assert.equal(style.textContent.includes("ing"), false);
+    assert.match(style.textContent, /--lume-sleeper-active-timeout:\s*30/);
+    assert.equal(prefs.get(prop), "sk-wait}ing");
+    assert.equal(observed.some((entry) => entry.target === head), true);
+
+    style.textContent = `:root { --lume-sleeper-active-timeout: 30; ${cssName}: sk-plain; --lume-sleeper-whitelist: keep.test; }`;
+    observed.find((entry) => entry.target === head).fn();
+    assert.equal(style.textContent.includes("sk-plain"), false);
+    assert.equal(style.textContent.includes(cssName), false);
+    assert.match(style.textContent, /--lume-sleeper-active-timeout:\s*30/);
+    assert.match(style.textContent, /--lume-sleeper-whitelist:\s*keep\.test/);
+  });
 });

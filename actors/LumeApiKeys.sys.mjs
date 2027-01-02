@@ -81,9 +81,10 @@ async function moveKeys() {
   }
 }
 
-// Sine gives every chrome document a stylesheet with Lume's text settings as variables, which
-// nothing uses. One with a key in it goes, whole: a key with a } in it ends the variable, and
-// the rest is read as CSS.
+// Sine gives every chrome document a <style id="theme-Lume-style"> in head with Lume's text
+// settings as variables, which nothing uses. A key is taken out of those rules: a key with a }
+// in it ends the variable, and the rest would otherwise be read as CSS. The <style> is then
+// rewritten from the parsed rules, so a leftover fragment does not stay in its text.
 const CSS_NAMES = Object.keys(NAMES).map((property) => `--${property.replaceAll(".", "-")}`);
 function hideKeysFromCss(doc) {
   const sheets = [...doc.adoptedStyleSheets];
@@ -91,9 +92,33 @@ function hideKeysFromCss(doc) {
   if (kept.length < sheets.length) {
     doc.adoptedStyleSheets = kept;
   }
+  for (const sheet of doc.styleSheets || []) {
+    let rules;
+    try {
+      rules = [...sheet.cssRules];
+    } catch {
+      continue;
+    }
+    let changed = false;
+    for (const rule of rules) {
+      if (!rule.style) {
+        continue;
+      }
+      for (const name of CSS_NAMES) {
+        if (rule.style.getPropertyValue(name)) {
+          rule.style.removeProperty(name);
+          changed = true;
+        }
+      }
+    }
+    const owner = sheet.ownerNode;
+    if (changed && owner?.localName === "style") {
+      owner.textContent = [...sheet.cssRules].map((rule) => rule.cssText).join("\n");
+    }
+  }
 }
 
-// (Sine adds an element to the body just before the stylesheet, in the same go: told of that,
+// (Sine adds the strings element to the body, then the stylesheet to the head: told of either,
 // this runs before anything's drawn)
 function keepKeysOutOfCss(win) {
   const doc = win.document;
@@ -102,7 +127,11 @@ function keepKeysOutOfCss(win) {
       return;
     }
     hideKeysFromCss(doc);
-    new win.MutationObserver(() => hideKeysFromCss(doc)).observe(doc.body, { childList: true });
+    const observer = new win.MutationObserver(() => hideKeysFromCss(doc));
+    observer.observe(doc.body, { childList: true });
+    if (doc.head) {
+      observer.observe(doc.head, { childList: true });
+    }
   };
   if (doc.readyState === "loading") {
     doc.addEventListener("DOMContentLoaded", start, { once: true });
