@@ -8473,8 +8473,9 @@ zen-folder .tab-reset-button {
     box-sizing: border-box !important;
   }
 
+  /* (!important: over compact mode's 0, which put the panel on top as it slid) */
   & #zen-appcontent-wrapper {
-    z-index: 3;
+    z-index: 3 !important;
   }
 
   & #sidebar-box[sidebar-positionend] {
