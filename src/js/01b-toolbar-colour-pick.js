@@ -6,19 +6,20 @@
   let manualColors = null;
   let colorPick = null;
 
-  function loadManualColors() {
-    if (manualColors) {
-      return manualColors;
-    }
-    manualColors = {};
+  function readManualColors() {
     try {
       const saved = JSON.parse(Services.prefs.getStringPref(MANUAL_COLORS_PREF, "{}"));
       if (saved && typeof saved === "object") {
-        manualColors = saved;
+        return saved;
       }
     } catch (err) {
       noteError("toolbar colour: load", err);
     }
+    return {};
+  }
+
+  function loadManualColors() {
+    manualColors ??= readManualColors();
     return manualColors;
   }
 
@@ -34,14 +35,18 @@
     if (!host) {
       return;
     }
-    const colors = loadManualColors();
-    if (rgb) {
-      colors[host] = rgb.slice(0, 3).join(",");
-    } else {
-      delete colors[host];
+    // (the saved ones are changed as they are, not written over with this window's: a
+    // private window's own last until it closes, and aren't for saving)
+    const saved = readManualColors();
+    for (const colors of [loadManualColors(), saved]) {
+      if (rgb) {
+        colors[host] = rgb.slice(0, 3).join(",");
+      } else {
+        delete colors[host];
+      }
     }
     try {
-      Services.prefs.setStringPref(MANUAL_COLORS_PREF, JSON.stringify(colors));
+      saveChosenSites(MANUAL_COLORS_PREF, JSON.stringify(saved), { adding: !!rgb });
     } catch (err) {
       noteError("toolbar colour: save", err);
     }
